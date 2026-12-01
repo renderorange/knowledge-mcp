@@ -36,15 +36,8 @@ func UpdateHandler(res *projects.Resolver, idx *search.Index) func(context.Conte
 		newRule := request.GetString("rule", "")
 		newSupersedes := request.GetString("supersedes", "")
 
-		if ref.Kind == projects.KindOrg && strings.HasPrefix(id, "org-") {
-			return updateOrgSection(res, ref, id, newSummary, newDetail, newRule, newSupersedes), nil
-		}
-
 		category := request.GetString("category", "")
 		if category == "" {
-			if ref.Kind == projects.KindOrg {
-				return mcp.NewToolResultError(fmt.Sprintf("category is required to update this org entry: id %q", id)), nil
-			}
 			return mcp.NewToolResultError("category is required for knowledge stores"), nil
 		}
 		if !knowledge.IsValidCategory(category) {
@@ -69,9 +62,6 @@ func UpdateHandler(res *projects.Resolver, idx *search.Index) func(context.Conte
 		}
 
 		agentsDir := res.AgentsDir(ref)
-		if ref.Kind == projects.KindOrg {
-			agentsDir = res.OrgKnowledgeDir(ref)
-		}
 		catPath := knowledge.CategoryFilePath(agentsDir, category)
 
 		mu := fileLocks.Get(catPath)

@@ -9,7 +9,7 @@ import (
 )
 
 // TestSeedKnowledgeFilesParse pins the knowledge-store seed format in setup
-// fixtures: .agents/<category>.yaml seeds must carry the project:/version:/entries:
+// fixtures: knowledge/<category>.yaml seeds must carry the project:/version:/entries:
 // wrapper. A bare YAML list parses as zero entries (knowledge.KnowledgeFile), so
 // the store indexes nothing and store-governed scenarios silently lose their rule
 // (root cause of the 2026-09-27 wave-2 failures).
@@ -24,7 +24,7 @@ func TestSeedKnowledgeFilesParse(t *testing.T) {
 	checked := 0
 	for _, sc := range scs {
 		for _, f := range sc.Setup.Files {
-			if !strings.HasPrefix(f.Path, ".agents/") || !strings.HasSuffix(f.Path, ".yaml") {
+			if !strings.HasPrefix(f.Path, "knowledge/") || !strings.HasSuffix(f.Path, ".yaml") {
 				continue
 			}
 			if strings.HasSuffix(f.Path, "_meta.yaml") {
@@ -48,6 +48,6 @@ func TestSeedKnowledgeFilesParse(t *testing.T) {
 		}
 	}
 	if checked == 0 {
-		t.Error("no .agents/ seeds found in corpus; corpus is expected to seed the knowledge store")
+		t.Error("no knowledge/ seeds found in corpus; corpus is expected to seed the knowledge store")
 	}
 }

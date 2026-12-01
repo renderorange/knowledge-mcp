@@ -20,7 +20,7 @@ func corruptStore(t *testing.T) (*projects.Resolver, *search.Index) {
 	t.Helper()
 
 	root := t.TempDir()
-	agentsDir := filepath.Join(root, "test", ".agents")
+	agentsDir := filepath.Join(root, "test", "knowledge")
 	if err := knowledge.EnsureDir(agentsDir); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}

@@ -32,7 +32,7 @@ func lookupRef(t *testing.T, res *projects.Resolver, path string) *projects.Ref 
 func TestSearchProjectHits(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
-	seedEntry(t, filepath.Join(proj, ".agents"), "conventions",
+	seedEntry(t, filepath.Join(proj, "knowledge"), "conventions",
 		knowledge.Entry{ID: "conv-001", Summary: "Tmp directory rules", Detail: "All project docs go in ./tmp/docs/ only", Source: "user", Date: knowledge.Today()},
 		knowledge.Entry{ID: "conv-002", Summary: "Unrelated", Detail: "nothing here", Source: "user", Date: knowledge.Today()},
 	)
@@ -52,7 +52,7 @@ func TestSearchProjectHits(t *testing.T) {
 func TestSearchWholePatternSubstring(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
-	seedEntry(t, filepath.Join(proj, ".agents"), "decisions",
+	seedEntry(t, filepath.Join(proj, "knowledge"), "decisions",
 		knowledge.Entry{ID: "dec-001", Summary: "Session compression", Detail: "Use sessioncompress for compaction", Source: "test", Date: knowledge.Today()},
 	)
 	res, _, err := projects.Build([]string{root}, nil, "")
@@ -68,10 +68,10 @@ func TestSearchWholePatternSubstring(t *testing.T) {
 func TestSearchIncludesOrgAndGlobal(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
-	seedEntry(t, filepath.Join(proj, ".agents"), "conventions",
+	seedEntry(t, filepath.Join(proj, "knowledge"), "conventions",
 		knowledge.Entry{ID: "conv-001", Summary: "Project one", Detail: "compression project", Source: "t", Date: knowledge.Today()},
 	)
-	orgKnowledge := filepath.Join(root, ".agents", "knowledge")
+	orgKnowledge := filepath.Join(root, "knowledge")
 	if err := os.MkdirAll(orgKnowledge, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestSearchIncludesOrgAndGlobal(t *testing.T) {
 		t.Fatal(err)
 	}
 	globalDir := filepath.Join(t.TempDir(), "global")
-	seedEntry(t, filepath.Join(globalDir, ".agents"), "conventions",
+	seedEntry(t, filepath.Join(globalDir, "knowledge"), "conventions",
 		knowledge.Entry{ID: "conv-009", Summary: "Global compression rule", Detail: "handle compression globally", Source: "t", Date: knowledge.Today()},
 	)
 	res, _, err := projects.Build([]string{root}, nil, globalDir)
@@ -105,29 +105,6 @@ func TestSearchIncludesOrgAndGlobal(t *testing.T) {
 	}
 }
 
-// TestSearchIncludesAdditionalOrgMarkdown covers the org knowledge glob:
-// every markdown file in .agents/knowledge/ is searched, not just the
-// historical architecture.md/review.md pair.
-func TestSearchIncludesAdditionalOrgMarkdown(t *testing.T) {
-	root := t.TempDir()
-	orgKnowledge := filepath.Join(root, ".agents", "knowledge")
-	if err := os.MkdirAll(orgKnowledge, 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(orgKnowledge, "notes.md"),
-		[]byte("## Takedown\npurge_requested_at drives takedown\n"), 0644); err != nil {
-		t.Fatal(err)
-	}
-	res, _, err := projects.Build([]string{root}, nil, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	hits := Search(res, nil, orgRef(t, res), "takedown", 3, nil)
-	if len(hits) != 1 || hits[0].ID != "org-notes.md::Takedown" {
-		t.Fatalf("hits = %+v", hits)
-	}
-}
-
 func orgRef(t *testing.T, res *projects.Resolver) *projects.Ref {
 	t.Helper()
 	for _, ref := range res.Snapshot() {
@@ -142,7 +119,7 @@ func orgRef(t *testing.T, res *projects.Resolver) *projects.Ref {
 func TestSearchRankingAndLimit(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
-	seedEntry(t, filepath.Join(proj, ".agents"), "conventions",
+	seedEntry(t, filepath.Join(proj, "knowledge"), "conventions",
 		knowledge.Entry{ID: "conv-001", Summary: "Alpha", Detail: "zilch zilch zilch", Source: "t", Date: knowledge.Today()},
 		knowledge.Entry{ID: "conv-002", Summary: "Beta", Detail: "zilch zilch", Source: "t", Date: knowledge.Today()},
 		knowledge.Entry{ID: "conv-003", Summary: "Gamma", Detail: "zilch", Source: "t", Date: knowledge.Today()},
@@ -167,7 +144,7 @@ func TestResolveCwdMatrix(t *testing.T) {
 	sub := filepath.Join(proj, "deep", "dir")
 	other := t.TempDir()
 	globalDir := filepath.Join(t.TempDir(), "global")
-	for _, d := range []string{sub, other, filepath.Join(root, ".agents", "knowledge"), filepath.Join(globalDir, ".agents")} {
+	for _, d := range []string{sub, other, filepath.Join(root, "knowledge"), filepath.Join(globalDir, "knowledge")} {
 		if err := os.MkdirAll(d, 0755); err != nil {
 			t.Fatal(err)
 		}

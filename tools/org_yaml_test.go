@@ -37,9 +37,6 @@ func TestWriteDefaultsToKnowledge(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "knowledge", "conventions.yaml")); err != nil {
 		t.Errorf("write did not create knowledge/conventions.yaml: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, ".agents")); err == nil {
-		t.Error("write created the legacy .agents/ dir instead of knowledge/")
-	}
 }
 
 // newOrgYAMLFixture builds an org root whose store is <root>/knowledge with

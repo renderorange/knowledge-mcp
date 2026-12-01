@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -81,17 +80,17 @@ func NextID(entries []Entry, prefix string) string {
 	return fmt.Sprintf("%s-%03d", prefix, maxNum+1)
 }
 
-// CategoryFilePath returns the path to a category YAML file within .agents/.
+// CategoryFilePath returns the path to a category YAML file within knowledge/.
 func CategoryFilePath(agentsDir, category string) string {
 	return filepath.Join(agentsDir, category+".yaml")
 }
 
-// MetaFilePath returns the path to _meta.yaml within .agents/.
+// MetaFilePath returns the path to _meta.yaml within knowledge/.
 func MetaFilePath(agentsDir string) string {
 	return filepath.Join(agentsDir, "_meta.yaml")
 }
 
-// EnsureDir creates the .agents/ directory if it doesn't exist.
+// EnsureDir creates the knowledge/ directory if it doesn't exist.
 func EnsureDir(agentsDir string) error {
 	return os.MkdirAll(agentsDir, 0755)
 }
@@ -117,66 +116,4 @@ func LoadOrCreate(filePath, project string) (*KnowledgeFile, error) {
 		return nil, err
 	}
 	return kf, nil
-}
-
-// OrgKnowledgeFiles returns the sorted names of the markdown files directly
-// under an org knowledge directory. Subdirectories are not walked.
-func OrgKnowledgeFiles(dir string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	var files []string
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.EqualFold(filepath.Ext(entry.Name()), ".md") {
-			continue
-		}
-		// Follow symlinks but index only regular files: broken links,
-		// directories and special files are skipped.
-		info, err := os.Stat(filepath.Join(dir, entry.Name()))
-		if err != nil || !info.Mode().IsRegular() {
-			continue
-		}
-		files = append(files, entry.Name())
-	}
-	sort.Strings(files)
-	return files, nil
-}
-
-// SplitSections splits a knowledge markdown document on lines starting
-// with "## ". Content before the first section heading is kept under
-// "Overview". Subsection headings (### ...) stay part of their parent
-// section body.
-func SplitSections(data string) [][2]string {
-	var sections [][2]string
-	var currentTitle string
-	var current strings.Builder
-
-	flush := func() {
-		title := currentTitle
-		if title == "" {
-			title = "Overview"
-		}
-		body := strings.TrimSpace(current.String())
-		if title == "Overview" && body == "" {
-			current.Reset()
-			return
-		}
-		sections = append(sections, [2]string{title, body})
-		current.Reset()
-	}
-
-	for _, line := range strings.Split(data, "\n") {
-		if rest, ok := strings.CutPrefix(line, "## "); ok {
-			flush()
-			currentTitle = strings.TrimSpace(rest)
-			current.WriteString(line)
-			current.WriteString("\n")
-			continue
-		}
-		current.WriteString(line)
-		current.WriteString("\n")
-	}
-	flush()
-	return sections
 }

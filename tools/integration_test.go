@@ -48,7 +48,7 @@ func TestEndToEnd(t *testing.T) {
 		"category": "conventions",
 		"summary":  "Build with make test",
 		"detail":   "Run make test before committing. Also make test-stability and make lint.",
-		"source":   ".agents/knowledge/architecture.md",
+		"source":   "knowledge/architecture.md",
 	}
 	writeResult, err := writeHandler(context.Background(), writeReq)
 	if err != nil {
@@ -205,15 +205,15 @@ func TestEndToEnd(t *testing.T) {
 func TestOrgWideMode(t *testing.T) {
 	orgDir := t.TempDir()
 
-	// Create org-level .agents/knowledge/ with test files
-	orgAgentsDir := filepath.Join(orgDir, ".agents", "knowledge")
+	// Create org-level knowledge/ with test files
+	orgAgentsDir := filepath.Join(orgDir, "knowledge")
 	knowledge.EnsureDir(orgAgentsDir)
 
 	// Create two project directories
 	projA := filepath.Join(orgDir, "projectA")
 	projB := filepath.Join(orgDir, "projectB")
-	knowledge.EnsureDir(filepath.Join(projA, ".agents"))
-	knowledge.EnsureDir(filepath.Join(projB, ".agents"))
+	knowledge.EnsureDir(filepath.Join(projA, "knowledge"))
+	knowledge.EnsureDir(filepath.Join(projB, "knowledge"))
 
 	resolver, _, err := projects.Build([]string{orgDir}, nil, "")
 	if err != nil {
@@ -278,7 +278,7 @@ func TestFullWorkflow(t *testing.T) {
 
 	// Create org with two projects
 	for _, proj := range []string{"app", "lib"} {
-		agentsDir := filepath.Join(orgRoot, proj, ".agents")
+		agentsDir := filepath.Join(orgRoot, proj, "knowledge")
 		os.MkdirAll(agentsDir, 0755)
 		meta := knowledge.Meta{
 			Project:          proj,
@@ -352,7 +352,7 @@ func TestStoreModeEndToEnd(t *testing.T) {
 	os.MkdirAll(proj, 0755)
 
 	// Seed an in-tree store that must be ignored under --store.
-	agentsDir := filepath.Join(proj, ".agents")
+	agentsDir := filepath.Join(proj, "knowledge")
 	os.MkdirAll(agentsDir, 0755)
 	inTree := &knowledge.KnowledgeFile{
 		Project: "proj", Version: 1,
@@ -372,7 +372,7 @@ func TestStoreModeEndToEnd(t *testing.T) {
 
 	warned := false
 	for _, w := range warnings {
-		if strings.Contains(w, "ignoring in-tree .agents") {
+		if strings.Contains(w, "ignoring in-tree knowledge") {
 			warned = true
 		}
 	}
@@ -393,7 +393,7 @@ func TestStoreModeEndToEnd(t *testing.T) {
 	if initResult.IsError {
 		t.Fatalf("init returned error: %v", extractTextContent(t, initResult))
 	}
-	if !knowledge.FileExists(filepath.Join(store, "proj", ".agents", "conventions.yaml")) {
+	if !knowledge.FileExists(filepath.Join(store, "proj", "knowledge", "conventions.yaml")) {
 		t.Fatal("init did not create the central store")
 	}
 

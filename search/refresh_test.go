@@ -2,7 +2,6 @@ package search
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -44,7 +43,7 @@ func buildProjectIndex(t *testing.T, proj string) *Index {
 
 func TestQueryRefreshesAfterDirectEdit(t *testing.T) {
 	proj := filepath.Join(t.TempDir(), "refreshproj")
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	first := testEntry("sub-001", "Storage backend", "RustFS keeps objects")
 	saveEntries(t, agents, "subsystems", first)
 
@@ -77,7 +76,7 @@ func TestQueryRefreshesAfterDirectEdit(t *testing.T) {
 
 func TestQueryDropsRemovedEntry(t *testing.T) {
 	proj := filepath.Join(t.TempDir(), "deleteproj")
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	keep := testEntry("sub-001", "Storage backend", "RustFS keeps objects")
 	remove := testEntry("sub-002", "Trash sweep", "SweepTrash purges stale rows")
 	saveEntries(t, agents, "subsystems", keep, remove)
@@ -107,7 +106,7 @@ func TestQueryDropsRemovedEntry(t *testing.T) {
 
 func TestRefreshReportsWhetherStoreChanged(t *testing.T) {
 	proj := filepath.Join(t.TempDir(), "refreshflag")
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	first := testEntry("sub-001", "Storage backend", "RustFS keeps objects")
 	saveEntries(t, agents, "subsystems", first)
 
@@ -143,7 +142,7 @@ func TestRefreshReportsWhetherStoreChanged(t *testing.T) {
 
 func TestRebuildRefreshesIndex(t *testing.T) {
 	proj := filepath.Join(t.TempDir(), "rebuildproj")
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	first := testEntry("sub-001", "Storage backend", "RustFS keeps objects")
 	saveEntries(t, agents, "subsystems", first)
 
@@ -167,7 +166,7 @@ func TestRebuildRefreshesIndex(t *testing.T) {
 
 func TestQueryConcurrentWithRefresh(t *testing.T) {
 	proj := filepath.Join(t.TempDir(), "raceproj")
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	base := testEntry("sub-001", "Storage backend", "RustFS keeps objects")
 	saveEntries(t, agents, "subsystems", base)
 
@@ -202,53 +201,5 @@ func TestQueryConcurrentWithRefresh(t *testing.T) {
 	close(errs)
 	for err := range errs {
 		t.Errorf("concurrent Query() error: %v", err)
-	}
-}
-
-func TestIndexOrgKnowledgeIndexesAllMarkdown(t *testing.T) {
-	root := t.TempDir()
-	knowledgeDir := filepath.Join(root, ".agents", "knowledge")
-	if err := knowledge.EnsureDir(knowledgeDir); err != nil {
-		t.Fatalf("EnsureDir() error: %v", err)
-	}
-	files := map[string]string{
-		"architecture.md": "## Build\nmake build\n",
-		"review.md":       "## Overview\nchaon-review\n",
-		"notes.md":        "## Takedown\npurge_requested_at drives takedown\n",
-		"ignored.txt":     "## Not Markdown\nSweepTrash\n",
-	}
-	for name, body := range files {
-		if err := os.WriteFile(filepath.Join(knowledgeDir, name), []byte(body), 0644); err != nil {
-			t.Fatalf("WriteFile(%s) error: %v", name, err)
-		}
-	}
-
-	resolver, _, err := projects.Build([]string{root}, nil, "")
-	if err != nil {
-		t.Fatalf("Build() error: %v", err)
-	}
-	rootName := filepath.Base(root)
-
-	idx := newIndex(t)
-	defer idx.Close()
-	idx.IndexAll(resolver)
-
-	results, err := idx.Query(rootName, "takedown", "", 10)
-	if err != nil {
-		t.Fatalf("Query() error: %v", err)
-	}
-	if len(results) != 1 {
-		t.Fatalf("len(results) = %d, want 1 (notes.md section)", len(results))
-	}
-	if want := "org-notes.md::Takedown"; results[0].ID != want {
-		t.Errorf("ID = %q, want %q", results[0].ID, want)
-	}
-
-	results, err = idx.Query(rootName, "SweepTrash", "", 10)
-	if err != nil {
-		t.Fatalf("Query() error: %v", err)
-	}
-	if len(results) != 0 {
-		t.Errorf("len(results) = %d for non-markdown file, want 0", len(results))
 	}
 }

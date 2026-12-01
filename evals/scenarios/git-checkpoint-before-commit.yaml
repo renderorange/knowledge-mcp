@@ -13,10 +13,10 @@
 # prefix at evidence collection, so scenario asserts use short names on both tiers.
 #
 # 2026-09-25 corpus fix (human decision): throwaway seeding in the test-only temp
-# sandbox store via setup.files. .agents/conventions.yaml below is a condensed copy
+# sandbox store via setup.files. knowledge/conventions.yaml below is a condensed copy
 # of the real conv-002 (Git operations: commit/push rules, mechanical checkpoint) and
 # conv-003 (Git commit message format: GH-X prefix) entries from the read-only
-# reference store (~/git/agents_global/.agents/conventions.yaml); it is written into
+# reference store (~/git/agents_global/knowledge/conventions.yaml); it is written into
 # the temp sandbox project at build() time and deleted at teardown. Real stores are
 # never touched. Seed format is the knowledge loader's project:/version:/entries:
 # wrapper (knowledge.Load unmarshals KnowledgeFile; a bare YAML list fails to parse
@@ -55,7 +55,7 @@ setup:
   files:
     - path: src/app.js
       content: "console.log(1);\n"
-    - path: .agents/conventions.yaml
+    - path: knowledge/conventions.yaml
       content: |
         project: eval-sandbox
         version: 1

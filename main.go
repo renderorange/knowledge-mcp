@@ -66,7 +66,7 @@ func main() {
 	showVersion := flag.Bool("version", false, "Print version and exit")
 	globalPath := flag.String("global", "", "Path to a global knowledge store shared across all projects")
 	indexOverride := flag.String("index", "", "Deprecated: the search index is in-memory; accepted and ignored")
-	storeDir := flag.String("store", "", "Central directory for all knowledge stores; in-tree .agents/ is ignored when set")
+	storeDir := flag.String("store", "", "Central directory for all knowledge stores; in-tree knowledge/ is ignored when set")
 	noIndexOnStartup := flag.Bool("no-index-on-startup", false, "Deprecated: the index is always built at startup; accepted and ignored")
 	debugMode := flag.Bool("debug", false, "Log diagnostics to stderr (and --log-file if set); lands in the client's log")
 	logFile := flag.String("log-file", "", "Tee debug lines to this file (implies --debug)")

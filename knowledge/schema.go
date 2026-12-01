@@ -24,7 +24,7 @@ type Entry struct {
 	Supersedes string `yaml:"supersedes,omitempty"`
 }
 
-// KnowledgeFile represents a .agents/<category>.yaml file.
+// KnowledgeFile represents a knowledge/<category>.yaml file.
 type KnowledgeFile struct {
 	Project string  `yaml:"project"`
 	Version int     `yaml:"version"`

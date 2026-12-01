@@ -13,7 +13,7 @@ import (
 
 func TestReindexHandlerRebuildsIndex(t *testing.T) {
 	proj := filepath.Join(t.TempDir(), "reindexproj")
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	if err := knowledge.EnsureDir(agents); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}
@@ -77,7 +77,7 @@ func TestReindexHandlerNilIndex(t *testing.T) {
 // next query must see the entry even though the store fingerprint changed.
 func TestWriteThenQueryOnLiveIndex(t *testing.T) {
 	proj := filepath.Join(t.TempDir(), "liveproj")
-	if err := knowledge.EnsureDir(filepath.Join(proj, ".agents")); err != nil {
+	if err := knowledge.EnsureDir(filepath.Join(proj, "knowledge")); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}
 
