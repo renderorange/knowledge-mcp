@@ -82,10 +82,10 @@ func TestInitHandler(t *testing.T) {
 func TestWriteHandler(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	knowledge.EnsureDir(filepath.Join(dir, ".agents"))
+	knowledge.EnsureDir(filepath.Join(dir, "knowledge"))
 
 	kf := &knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}}
-	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(dir, ".agents"), "conventions"), kf)
+	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(dir, "knowledge"), "conventions"), kf)
 
 	idx, _ := search.NewIndex()
 	defer idx.Close()
@@ -115,7 +115,7 @@ func TestWriteHandler(t *testing.T) {
 	}
 
 	// Verify entry was written
-	loaded, _ := knowledge.Load(knowledge.CategoryFilePath(filepath.Join(dir, ".agents"), "conventions"))
+	loaded, _ := knowledge.Load(knowledge.CategoryFilePath(filepath.Join(dir, "knowledge"), "conventions"))
 	if len(loaded.Entries) != 1 {
 		t.Fatalf("len(Entries) = %d, want 1", len(loaded.Entries))
 	}
@@ -133,7 +133,7 @@ func TestWriteHandler(t *testing.T) {
 func TestWriteHandlerWorkflowsCategory(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	idx, _ := search.NewIndex()
@@ -185,7 +185,7 @@ func TestWriteHandlerWorkflowsCategory(t *testing.T) {
 func TestWriteHandlerValidation(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 	knowledge.Save(knowledge.CategoryFilePath(agentsDir, "conventions"),
 		&knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}})
@@ -236,7 +236,7 @@ func TestWriteHandlerValidation(t *testing.T) {
 func TestWriteHandlerDetailSizeLimit(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 	knowledge.Save(knowledge.CategoryFilePath(agentsDir, "conventions"),
 		&knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}})
@@ -267,7 +267,7 @@ func TestWriteHandlerDetailSizeLimit(t *testing.T) {
 func TestQueryHandler(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	kf := &knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}}
@@ -341,7 +341,7 @@ func TestQueryHandler(t *testing.T) {
 func TestListHandler(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	kf := &knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}}
@@ -413,7 +413,7 @@ func TestListHandler(t *testing.T) {
 func TestUpdateHandler(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	entry := knowledge.Entry{
@@ -554,7 +554,7 @@ func TestUpdateHandler(t *testing.T) {
 func TestConcurrentWrites(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	kf := &knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}}
@@ -621,7 +621,7 @@ func TestConcurrentWrites(t *testing.T) {
 func TestConcurrentWriteAndUpdate(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	entry := knowledge.Entry{
@@ -700,8 +700,7 @@ func TestOrgRefWriteGuard(t *testing.T) {
 	}
 	rootName := filepath.Base(root)
 
-	// GH-48: a category write is allowed on an org root. The remaining
-	// guard is a write with neither category nor file, which has no target.
+	// Every write needs a category; there is no markdown target any more.
 	req := mcp.CallToolRequest{}
 	req.Params.Arguments = map[string]interface{}{
 		"project": rootName,
@@ -711,11 +710,11 @@ func TestOrgRefWriteGuard(t *testing.T) {
 	}
 	result, _ := WriteHandler(resolver, nil)(context.Background(), req)
 	if result == nil || !result.IsError {
-		t.Fatal("org write with neither category nor file should be an error")
+		t.Fatal("org write without category should be an error")
 	}
 	content := extractTextContent(t, result)
-	if !strings.Contains(content, "file") {
-		t.Errorf("error should name the missing file/category, got: %s", content)
+	if !strings.Contains(content, "category") {
+		t.Errorf("error should name the missing category, got: %s", content)
 	}
 }
 
@@ -723,7 +722,7 @@ func TestAmbiguousProjectError(t *testing.T) {
 	r1 := t.TempDir()
 	r2 := t.TempDir()
 	for _, r := range []string{r1, r2} {
-		knowledge.EnsureDir(filepath.Join(r, "api", ".agents"))
+		knowledge.EnsureDir(filepath.Join(r, "api", "knowledge"))
 	}
 
 	resolver, _, err := projects.Build([]string{r1, r2}, nil, "")
@@ -752,7 +751,7 @@ func TestAmbiguousProjectError(t *testing.T) {
 func TestQueryProjectIsolation(t *testing.T) {
 	orgDir := t.TempDir()
 	for _, p := range []string{"projectA", "projectB"} {
-		knowledge.EnsureDir(filepath.Join(orgDir, p, ".agents"))
+		knowledge.EnsureDir(filepath.Join(orgDir, p, "knowledge"))
 	}
 
 	resolver, _, err := projects.Build([]string{orgDir}, nil, "")
@@ -832,15 +831,15 @@ func TestQueryWithGlobalMerge(t *testing.T) {
 	root := t.TempDir()
 	projDir := filepath.Join(root, "myproj")
 	globalDir := t.TempDir() // separate from root
-	knowledge.EnsureDir(filepath.Join(projDir, ".agents"))
-	knowledge.EnsureDir(filepath.Join(globalDir, ".agents"))
+	knowledge.EnsureDir(filepath.Join(projDir, "knowledge"))
+	knowledge.EnsureDir(filepath.Join(globalDir, "knowledge"))
 
 	// Create knowledge files for both
 	projKF := &knowledge.KnowledgeFile{Project: "myproj", Version: 1, Entries: []knowledge.Entry{}}
-	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(projDir, ".agents"), "conventions"), projKF)
+	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(projDir, "knowledge"), "conventions"), projKF)
 
 	globalKF := &knowledge.KnowledgeFile{Project: "_global", Version: 1, Entries: []knowledge.Entry{}}
-	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(globalDir, ".agents"), "conventions"), globalKF)
+	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(globalDir, "knowledge"), "conventions"), globalKF)
 
 	resolver, _, err := projects.Build([]string{root}, nil, globalDir)
 	if err != nil {
@@ -915,10 +914,10 @@ func TestQueryWithoutGlobal(t *testing.T) {
 	// Without --global, querying should work normally (no global merge)
 	root := t.TempDir()
 	projDir := filepath.Join(root, "myproj")
-	knowledge.EnsureDir(filepath.Join(projDir, ".agents"))
+	knowledge.EnsureDir(filepath.Join(projDir, "knowledge"))
 
 	projKF := &knowledge.KnowledgeFile{Project: "myproj", Version: 1, Entries: []knowledge.Entry{}}
-	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(projDir, ".agents"), "conventions"), projKF)
+	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(projDir, "knowledge"), "conventions"), projKF)
 
 	resolver, _, err := projects.Build([]string{root}, nil, "")
 	if err != nil {
@@ -955,7 +954,7 @@ func TestQueryWithoutGlobal(t *testing.T) {
 func TestWriteWithRule(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	kf := &knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}}
@@ -1014,7 +1013,7 @@ func TestWriteWithRule(t *testing.T) {
 func TestWriteRuleTooLong(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 	knowledge.Save(knowledge.CategoryFilePath(agentsDir, "conventions"),
 		&knowledge.KnowledgeFile{Project: "test", Version: 1, Entries: []knowledge.Entry{}})
@@ -1047,7 +1046,7 @@ func TestWriteRuleTooLong(t *testing.T) {
 func TestUpdateWithRule(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	entry := knowledge.Entry{
@@ -1094,14 +1093,14 @@ func TestListGlobalProvenance(t *testing.T) {
 	root := t.TempDir()
 	projDir := filepath.Join(root, "myproj")
 	globalDir := t.TempDir()
-	knowledge.EnsureDir(filepath.Join(projDir, ".agents"))
-	knowledge.EnsureDir(filepath.Join(globalDir, ".agents"))
+	knowledge.EnsureDir(filepath.Join(projDir, "knowledge"))
+	knowledge.EnsureDir(filepath.Join(globalDir, "knowledge"))
 
 	globalKF := &knowledge.KnowledgeFile{Project: "_global", Version: 1, Entries: []knowledge.Entry{
 		{ID: "conv-001", Summary: "Global constraint", Detail: "info", Rule: "NEVER violate this", Source: "test", Date: "2024-01-01"},
 		{ID: "conv-002", Summary: "Global regular", Detail: "info", Source: "test", Date: "2024-01-01"},
 	}}
-	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(globalDir, ".agents"), "conventions"), globalKF)
+	knowledge.Save(knowledge.CategoryFilePath(filepath.Join(globalDir, "knowledge"), "conventions"), globalKF)
 
 	resolver, _, err := projects.Build([]string{root}, nil, globalDir)
 	if err != nil {
@@ -1131,54 +1130,10 @@ func TestListGlobalProvenance(t *testing.T) {
 	}
 }
 
-func TestListOrgGroupedByFile(t *testing.T) {
-	root := t.TempDir()
-	knowledge.EnsureDir(filepath.Join(root, ".agents", "knowledge"))
-
-	resolver, _, err := projects.Build([]string{root}, nil, "")
-	if err != nil {
-		t.Fatalf("projects.Build() error: %v", err)
-	}
-	rootName := filepath.Base(root)
-
-	idx := newIndexReady(t)
-	defer idx.Close()
-
-	for _, sec := range []struct{ file, heading, detail string }{
-		{"architecture.md", "Build Commands", "make test"},
-		{"architecture.md", "Testing", "make test-stability"},
-		{"review.md", "Overview", "chaon-review"},
-	} {
-		id := fmt.Sprintf("%s/org-%s::%s", rootName, sec.file, sec.heading)
-		if err := idx.Add(id, search.SearchDocument{
-			Summary: sec.file + ": " + sec.heading, Detail: sec.detail,
-			Category: "conventions", Project: rootName,
-		}); err != nil {
-			t.Fatalf("Add(%s) error: %v", id, err)
-		}
-	}
-
-	handler := ListHandler(resolver, idx)
-	req := mcp.CallToolRequest{}
-	req.Params.Arguments = map[string]interface{}{"project": rootName}
-	result, _ := handler(context.Background(), req)
-	content := extractTextContent(t, result)
-
-	if !strings.Contains(content, "### architecture.md (2 sections)") {
-		t.Errorf("architecture group missing: %s", content)
-	}
-	if !strings.Contains(content, "- [architecture.md :: Build Commands]") {
-		t.Errorf("section entry missing: %s", content)
-	}
-	if !strings.Contains(content, "### review.md (1 sections)") {
-		t.Errorf("review group missing: %s", content)
-	}
-}
-
 func TestListConstraintsSeparation(t *testing.T) {
 	root := t.TempDir()
 	dir := filepath.Join(root, "test")
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	knowledge.EnsureDir(agentsDir)
 
 	entries := []knowledge.Entry{
@@ -1254,26 +1209,26 @@ func TestWriteToCentralStore(t *testing.T) {
 		t.Fatalf("write returned error: %v", extractTextContent(t, result))
 	}
 
-	want := filepath.Join(store, "proj", ".agents", "conventions.yaml")
+	want := filepath.Join(store, "proj", "knowledge", "conventions.yaml")
 	if !knowledge.FileExists(want) {
 		t.Errorf("store file missing: %s", want)
 	}
-	if knowledge.FileExists(filepath.Join(proj, ".agents", "conventions.yaml")) {
-		t.Error("in-tree .agents must not be created under --store")
+	if knowledge.FileExists(filepath.Join(proj, "knowledge", "conventions.yaml")) {
+		t.Error("in-tree knowledge must not be created under --store")
 	}
 }
 
 func TestListIgnoresInTreeUnderStore(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
-	knowledge.EnsureDir(filepath.Join(proj, ".agents"))
+	knowledge.EnsureDir(filepath.Join(proj, "knowledge"))
 	kf := &knowledge.KnowledgeFile{
 		Project: "proj", Version: 1,
 		Entries: []knowledge.Entry{
 			{ID: "conv-001", Summary: "stale in-tree entry", Source: "test", Date: knowledge.Today()},
 		},
 	}
-	if err := knowledge.Save(knowledge.CategoryFilePath(filepath.Join(proj, ".agents"), "conventions"), kf); err != nil {
+	if err := knowledge.Save(knowledge.CategoryFilePath(filepath.Join(proj, "knowledge"), "conventions"), kf); err != nil {
 		t.Fatalf("seed in-tree: %v", err)
 	}
 
@@ -1309,7 +1264,7 @@ func TestUpdateInCentralStore(t *testing.T) {
 		t.Fatalf("BuildWithStore() error: %v", err)
 	}
 
-	want := filepath.Join(store, "proj", ".agents", "conventions.yaml")
+	want := filepath.Join(store, "proj", "knowledge", "conventions.yaml")
 	writeHandler := WriteHandler(resolver, nil)
 	writeReq := mcp.CallToolRequest{}
 	writeReq.Params.Arguments = map[string]interface{}{
@@ -1364,12 +1319,12 @@ func TestInitTargetsCentralStore(t *testing.T) {
 		t.Fatalf("init returned error: %v", extractTextContent(t, result))
 	}
 
-	want := filepath.Join(store, "proj", ".agents")
+	want := filepath.Join(store, "proj", "knowledge")
 	if !knowledge.FileExists(knowledge.CategoryFilePath(want, "conventions")) {
 		t.Errorf("store not initialized at %s", want)
 	}
-	if knowledge.FileExists(filepath.Join(proj, ".agents", "conventions.yaml")) {
-		t.Error("init must not create in-tree .agents under --store")
+	if knowledge.FileExists(filepath.Join(proj, "knowledge", "conventions.yaml")) {
+		t.Error("init must not create in-tree knowledge under --store")
 	}
 	content := extractTextContent(t, result)
 	if !strings.Contains(content, want) {
@@ -1380,9 +1335,9 @@ func TestInitTargetsCentralStore(t *testing.T) {
 func TestGlobalOpsUnderStore(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
-	knowledge.EnsureDir(filepath.Join(proj, ".agents"))
+	knowledge.EnsureDir(filepath.Join(proj, "knowledge"))
 	globalDir := t.TempDir()
-	knowledge.EnsureDir(filepath.Join(globalDir, ".agents"))
+	knowledge.EnsureDir(filepath.Join(globalDir, "knowledge"))
 	store := filepath.Join(t.TempDir(), "store")
 	knowledge.EnsureDir(store)
 
@@ -1405,11 +1360,11 @@ func TestGlobalOpsUnderStore(t *testing.T) {
 		t.Fatalf("write error result: %v", extractTextContent(t, result))
 	}
 
-	globalCat := knowledge.CategoryFilePath(filepath.Join(globalDir, ".agents"), "conventions")
+	globalCat := knowledge.CategoryFilePath(filepath.Join(globalDir, "knowledge"), "conventions")
 	if !knowledge.FileExists(globalCat) {
 		t.Fatal("write to _global must land in the global store")
 	}
-	if knowledge.FileExists(filepath.Join(store, "_global", ".agents", "conventions.yaml")) {
+	if knowledge.FileExists(filepath.Join(store, "_global", "knowledge", "conventions.yaml")) {
 		t.Error("write to _global must not create a _global slot in the central store")
 	}
 
@@ -1471,8 +1426,8 @@ func TestInitUnresolvableUnderStore(t *testing.T) {
 	if !strings.Contains(content, "--store") {
 		t.Errorf("error should explain --store, got: %s", content)
 	}
-	if knowledge.FileExists(filepath.Join(other, ".agents")) {
-		t.Error("unresolvable init must not write in-tree .agents under --store")
+	if knowledge.FileExists(filepath.Join(other, "knowledge")) {
+		t.Error("unresolvable init must not write in-tree knowledge under --store")
 	}
 }
 
@@ -1507,11 +1462,11 @@ func TestInitStoreFallbackPathVerified(t *testing.T) {
 		if !strings.Contains(content, "--store") {
 			t.Errorf("error should explain --store, got: %s", content)
 		}
-		if knowledge.FileExists(filepath.Join(store, "api", ".agents")) {
+		if knowledge.FileExists(filepath.Join(store, "api", "knowledge")) {
 			t.Error("init must not write into the other root's store slot")
 		}
-		if knowledge.FileExists(filepath.Join(created, ".agents")) {
-			t.Error("init must not fall back to in-tree .agents under --store")
+		if knowledge.FileExists(filepath.Join(created, "knowledge")) {
+			t.Error("init must not fall back to in-tree knowledge under --store")
 		}
 	})
 
@@ -1522,7 +1477,7 @@ func TestInitStoreFallbackPathVerified(t *testing.T) {
 		store := filepath.Join(t.TempDir(), "store")
 		knowledge.EnsureDir(store)
 		// Org ref for "api" exists on the store side.
-		knowledge.EnsureDir(filepath.Join(store, "api", ".agents", "knowledge"))
+		knowledge.EnsureDir(filepath.Join(store, "api", "knowledge"))
 
 		resolver, _, err := projects.BuildWithStore([]string{orgRoot}, nil, "", store)
 		if err != nil {
@@ -1548,8 +1503,8 @@ func TestInitStoreFallbackPathVerified(t *testing.T) {
 		if !strings.Contains(content, "--store") {
 			t.Errorf("error should explain --store, got: %s", content)
 		}
-		if knowledge.FileExists(filepath.Join(created, ".agents")) {
-			t.Error("init must not write in-tree .agents under --store")
+		if knowledge.FileExists(filepath.Join(created, "knowledge")) {
+			t.Error("init must not write in-tree knowledge under --store")
 		}
 	})
 
@@ -1575,12 +1530,12 @@ func TestInitStoreFallbackPathVerified(t *testing.T) {
 		if result.IsError {
 			t.Fatalf("init returned error: %v", extractTextContent(t, result))
 		}
-		want := filepath.Join(store, "api", ".agents")
+		want := filepath.Join(store, "api", "knowledge")
 		if !knowledge.FileExists(knowledge.CategoryFilePath(want, "conventions")) {
 			t.Errorf("store not initialized at %s", want)
 		}
-		if knowledge.FileExists(filepath.Join(created, ".agents", "conventions.yaml")) {
-			t.Error("init must not create in-tree .agents under --store")
+		if knowledge.FileExists(filepath.Join(created, "knowledge", "conventions.yaml")) {
+			t.Error("init must not create in-tree knowledge under --store")
 		}
 	})
 }

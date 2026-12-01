@@ -29,20 +29,14 @@ func WriteHandler(res *projects.Resolver, idx *search.Index) func(context.Contex
 			return mcp.NewToolResultError(resolveErr.Error()), nil
 		}
 
-		// Org roots can hold YAML entries in knowledge/ (GH-48). A write
-		// with file= is the legacy markdown-section path; a write with
-		// category= (and no file) is a YAML entry like any project store.
+		// Every store, including an org root, is the same YAML category layout.
 		category := request.GetString("category", "")
-		file := request.GetString("file", "")
-		orgMarkdown := ref.Kind == projects.KindOrg && (file != "" || category == "")
-		if !orgMarkdown {
-			if category == "" {
-				return mcp.NewToolResultError("category is required for knowledge stores"), nil
-			}
-			if !knowledge.IsValidCategory(category) {
-				return mcp.NewToolResultError(fmt.Sprintf(
-					"invalid category: %q (must be %s)", category, strings.Join(knowledge.ValidCategories(), ", "))), nil
-			}
+		if category == "" {
+			return mcp.NewToolResultError("category is required for knowledge stores"), nil
+		}
+		if !knowledge.IsValidCategory(category) {
+			return mcp.NewToolResultError(fmt.Sprintf(
+				"invalid category: %q (must be %s)", category, strings.Join(knowledge.ValidCategories(), ", "))), nil
 		}
 
 		summary, err := request.RequireString("summary")
@@ -74,14 +68,7 @@ func WriteHandler(res *projects.Resolver, idx *search.Index) func(context.Contex
 			return mcp.NewToolResultError(fmt.Sprintf("rule too long: %d chars (max 200)", len(rule))), nil
 		}
 
-		if orgMarkdown {
-			return writeOrgSection(res, ref, project, file, summary, detail, source, rule), nil
-		}
-
 		agentsDir := res.AgentsDir(ref)
-		if ref.Kind == projects.KindOrg {
-			agentsDir = res.OrgKnowledgeDir(ref)
-		}
 		if err := knowledge.EnsureDir(agentsDir); err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("create agents directory: %v", err)), nil
 		}

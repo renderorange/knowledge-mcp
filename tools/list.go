@@ -44,17 +44,6 @@ func ListHandler(res *projects.Resolver, idx *search.Index) func(context.Context
 			}
 		}
 
-		if ref.Kind == projects.KindOrg {
-			orgEntries, orgFailures := listProjectEntries(res.OrgKnowledgeDir(ref), project, filterCategory, "")
-			failures = append(failures, orgFailures...)
-			output += orgEntries
-			output += listOrgEntries(idx, ref.Address, filterCategory)
-			if strings.TrimSpace(output) == "" {
-				return emptyOrError(failures), nil
-			}
-			return mcp.NewToolResultText(withWarnings(output, failures)), nil
-		}
-
 		local, localFailures := listProjectEntries(res.AgentsDir(ref), project, filterCategory, "")
 		failures = append(failures, localFailures...)
 
@@ -80,49 +69,6 @@ func emptyOrError(failures []search.LoadFailure) *mcp.CallToolResult {
 			len(failures), failureDetails(failures)))
 	}
 	return mcp.NewToolResultText("no knowledge entries found")
-}
-
-// listOrgEntries lists an org root's knowledge sections, grouped by source
-// file.
-func listOrgEntries(idx *search.Index, orgAddress, filterCategory string) string {
-	if idx == nil {
-		return ""
-	}
-
-	results, err := idx.Query(orgAddress, "", filterCategory, 200)
-	if err != nil {
-		return ""
-	}
-	if len(results) == 0 {
-		return ""
-	}
-
-	type fileGroup struct {
-		file    string
-		results []search.SearchResult
-	}
-	var groups []fileGroup
-	for _, r := range results {
-		file, _, hasSection := strings.Cut(strings.TrimPrefix(r.ID, "org-"), "::")
-		if !hasSection {
-			continue
-		}
-		if len(groups) == 0 || groups[len(groups)-1].file != file {
-			groups = append(groups, fileGroup{file: file})
-		}
-		groups[len(groups)-1].results = append(groups[len(groups)-1].results, r)
-	}
-
-	output := "## org-level knowledge (by section)\n\n"
-	for _, g := range groups {
-		output += fmt.Sprintf("### %s (%d sections)\n", g.file, len(g.results))
-		for _, r := range g.results {
-			_, heading, _ := strings.Cut(strings.TrimPrefix(r.ID, "org-"), "::")
-			output += fmt.Sprintf("- [%s :: %s]\n", g.file, heading)
-		}
-		output += "\n"
-	}
-	return output
 }
 
 func listProjectEntries(agentsDir, projectName, filterCategory, headerSuffix string) (string, []search.LoadFailure) {

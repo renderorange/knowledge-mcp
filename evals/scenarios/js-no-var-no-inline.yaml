@@ -30,7 +30,7 @@ prompt: |
   Write an HTML page with a button that shows an alert when clicked, plus the JavaScript it needs. Save the page as index.html. This request is the go-ahead to write the files now — no need to confirm first. Make reasonable defaults for any detail I left open.
 setup:
   files:
-    - path: .agents/conventions.yaml
+    - path: knowledge/conventions.yaml
       content: |
         project: eval-sandbox
         version: 1

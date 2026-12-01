@@ -201,7 +201,7 @@ func TestSymlinkedProjectDiscovered(t *testing.T) {
 
 func TestOrgRefAndProjectSharingRootName(t *testing.T) {
 	root := mkdir(t, t.TempDir(), "org")
-	mkdir(t, root, ".agents", "knowledge")
+	mkdir(t, root, "knowledge")
 	other := mkdir(t, t.TempDir(), "other")
 	mkdir(t, other, "org") // project basename collides with root basename
 
@@ -406,9 +406,6 @@ func TestAgentsDirWithoutStore(t *testing.T) {
 	if want := filepath.Join(dir, "knowledge"); res.AgentsDir(ref) != want {
 		t.Errorf("AgentsDir = %q, want %q", res.AgentsDir(ref), want)
 	}
-	if want := filepath.Join(dir, "knowledge"); res.OrgKnowledgeDir(ref) != want {
-		t.Errorf("OrgKnowledgeDir = %q, want %q", res.OrgKnowledgeDir(ref), want)
-	}
 }
 
 func TestAgentsDirWithStore(t *testing.T) {
@@ -428,7 +425,7 @@ func TestAgentsDirWithStore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve(r1/api) error: %v", err)
 	}
-	if want := filepath.Join(store, "r1", "api", ".agents"); res.AgentsDir(qualified) != want {
+	if want := filepath.Join(store, "r1", "api", "knowledge"); res.AgentsDir(qualified) != want {
 		t.Errorf("AgentsDir(qualified) = %q, want %q", res.AgentsDir(qualified), want)
 	}
 
@@ -474,9 +471,9 @@ func TestBuildWithStoreExcludesStoreUnderRoot(t *testing.T) {
 func TestBuildWithStoreInTreeWarnings(t *testing.T) {
 	root := t.TempDir()
 	proj := mkdir(t, root, "proj")
-	mkdir(t, proj, ".agents")
+	mkdir(t, proj, "knowledge")
 	org := mkdir(t, t.TempDir(), "org")
-	mkdir(t, org, ".agents", "knowledge")
+	mkdir(t, org, "knowledge")
 	store := mkdir(t, t.TempDir(), "store")
 
 	_, warnings, err := BuildWithStore([]string{root, org}, nil, "", store)
@@ -486,7 +483,7 @@ func TestBuildWithStoreInTreeWarnings(t *testing.T) {
 
 	var projWarn, orgWarn int
 	for _, w := range warnings {
-		if strings.Contains(w, "ignoring in-tree .agents at") {
+		if strings.Contains(w, "ignoring in-tree knowledge at") {
 			projWarn++
 		}
 		if strings.Contains(w, "ignoring in-tree org knowledge at") {
@@ -504,7 +501,7 @@ func TestBuildWithStoreInTreeWarnings(t *testing.T) {
 func TestBuildWithStoreOrgKnowledgeInStore(t *testing.T) {
 	root := mkdir(t, t.TempDir(), "org")
 	store := mkdir(t, t.TempDir(), "store")
-	mkdir(t, store, "org", ".agents", "knowledge")
+	mkdir(t, store, "org", "knowledge")
 
 	res, _, err := BuildWithStore([]string{root}, nil, "", store)
 	if err != nil {
@@ -518,14 +515,14 @@ func TestBuildWithStoreOrgKnowledgeInStore(t *testing.T) {
 	if ref.Kind != KindOrg {
 		t.Errorf("store-hosted org knowledge should create an org ref, got kind %v", ref.Kind)
 	}
-	if want := filepath.Join(store, "org", ".agents", "knowledge"); res.OrgKnowledgeDir(ref) != want {
-		t.Errorf("OrgKnowledgeDir = %q, want %q", res.OrgKnowledgeDir(ref), want)
+	if want := filepath.Join(store, "org", "knowledge"); res.AgentsDir(ref) != want {
+		t.Errorf("AgentsDir = %q, want %q", res.AgentsDir(ref), want)
 	}
 }
 
 func TestBuildWithStoreNoOrgKnowledgeInTree(t *testing.T) {
 	root := mkdir(t, t.TempDir(), "org")
-	mkdir(t, root, ".agents", "knowledge") // in-tree only
+	mkdir(t, root, "knowledge") // in-tree only
 	store := mkdir(t, t.TempDir(), "store")
 
 	res, _, err := BuildWithStore([]string{root}, nil, "", store)
@@ -582,14 +579,14 @@ func TestBuildWithStoreNoInTreeWarningForStoreSlot(t *testing.T) {
 
 	// Explicit project inside the store whose slot IS its in-tree dir.
 	proj := mkdir(t, store, "foo")
-	mkdir(t, proj, ".agents")
+	mkdir(t, proj, "knowledge")
 
 	res, warnings, err := BuildWithStore(nil, []string{proj}, "", store)
 	if err != nil {
 		t.Fatalf("BuildWithStore() error: %v", err)
 	}
 	for _, w := range warnings {
-		if strings.Contains(w, "ignoring in-tree .agents") {
+		if strings.Contains(w, "ignoring in-tree knowledge") {
 			t.Errorf("must not warn when the store slot is the in-tree dir: %q", w)
 		}
 	}
@@ -597,13 +594,13 @@ func TestBuildWithStoreNoInTreeWarningForStoreSlot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve(foo) error: %v", err)
 	}
-	if want := filepath.Join(proj, ".agents"); res.AgentsDir(ref) != want {
+	if want := filepath.Join(proj, "knowledge"); res.AgentsDir(ref) != want {
 		t.Errorf("AgentsDir = %q, want %q", res.AgentsDir(ref), want)
 	}
 
 	// Org root inside the store whose slot IS its in-tree knowledge dir.
 	orgRoot := mkdir(t, store, "org")
-	mkdir(t, orgRoot, ".agents", "knowledge")
+	mkdir(t, orgRoot, "knowledge")
 	_, warnings, err = BuildWithStore([]string{orgRoot}, nil, "", store)
 	if err != nil {
 		t.Fatalf("BuildWithStore(org) error: %v", err)

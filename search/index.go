@@ -7,7 +7,6 @@ import (
 	"hash"
 	"log"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -381,20 +380,10 @@ func buildIndexFor(res *projects.Resolver, extra []projects.Ref) (bleve.Index, [
 
 	var failures []LoadFailure
 	for _, ref := range res.Snapshot() {
-		switch ref.Kind {
-		case projects.KindOrg:
-			failures = append(failures, indexOrgKnowledge(idx, res.OrgKnowledgeDir(ref), ref.Name)...)
-		default:
-			failures = append(failures, indexProjectKnowledge(idx, res.AgentsDir(ref), ref.Address)...)
-		}
+		failures = append(failures, indexProjectKnowledge(idx, res.AgentsDir(ref), ref.Address)...)
 	}
 	for _, ref := range extra {
-		switch ref.Kind {
-		case projects.KindOrg:
-			failures = append(failures, indexOrgKnowledge(idx, res.OrgKnowledgeDir(ref), ref.Name)...)
-		default:
-			failures = append(failures, indexProjectKnowledge(idx, res.AgentsDir(ref), ref.Address)...)
-		}
+		failures = append(failures, indexProjectKnowledge(idx, res.AgentsDir(ref), ref.Address)...)
 	}
 	return idx, failures, nil
 }
@@ -406,21 +395,6 @@ func storeFingerprint(res *projects.Resolver) string {
 	sum := sha256.New()
 	for _, ref := range res.Snapshot() {
 		fmt.Fprintf(sum, "%s:%d\n", ref.Address, ref.Kind)
-		if ref.Kind == projects.KindOrg {
-			dir := res.OrgKnowledgeDir(ref)
-			for _, cat := range knowledge.ValidCategories() {
-				hashFileStamp(sum, knowledge.CategoryFilePath(dir, cat))
-			}
-			files, err := knowledge.OrgKnowledgeFiles(dir)
-			if err != nil {
-				fmt.Fprintf(sum, "error:%v\n", err)
-				continue
-			}
-			for _, name := range files {
-				hashFileStamp(sum, filepath.Join(dir, name))
-			}
-			continue
-		}
 		for _, cat := range knowledge.ValidCategories() {
 			hashFileStamp(sum, knowledge.CategoryFilePath(res.AgentsDir(ref), cat))
 		}
@@ -468,81 +442,6 @@ func indexProjectKnowledge(idx bleve.Index, agentsDir, projectName string) []Loa
 			}
 			if addErr := idx.Index(projectName+"/"+entry.ID, doc); addErr != nil {
 				log.Printf("warning: failed to index %s/%s: %v", projectName, entry.ID, addErr)
-			}
-		}
-	}
-	return failures
-}
-
-// indexOrgKnowledge indexes an org's knowledge directory. YAML category
-// files use the same schema as project stores (GH-48); legacy markdown
-// documents are still indexed per "##" section.
-func indexOrgKnowledge(idx bleve.Index, knowledgeDir, orgName string) []LoadFailure {
-	var failures []LoadFailure
-
-	for _, cat := range knowledge.ValidCategories() {
-		catPath := knowledge.CategoryFilePath(knowledgeDir, cat)
-		kf, loadErr := knowledge.Load(catPath)
-		if loadErr != nil {
-			if !os.IsNotExist(loadErr) {
-				log.Printf("warning: failed to load org knowledge file %s: %v", catPath, loadErr)
-				failures = append(failures, LoadFailure{
-					Project: orgName,
-					Path:    catPath,
-					Err:     loadErr.Error(),
-				})
-			}
-			continue
-		}
-		for _, entry := range kf.Entries {
-			doc := SearchDocument{
-				Summary:  entry.Summary,
-				Detail:   entry.Detail,
-				Rule:     entry.Rule,
-				Category: cat,
-				Project:  orgName,
-			}
-			if addErr := idx.Index(orgName+"/"+entry.ID, doc); addErr != nil {
-				log.Printf("warning: failed to index %s/%s: %v", orgName, entry.ID, addErr)
-			}
-		}
-	}
-
-	files, err := knowledge.OrgKnowledgeFiles(knowledgeDir)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			log.Printf("warning: failed to list org knowledge %s: %v", knowledgeDir, err)
-			failures = append(failures, LoadFailure{
-				Project: orgName,
-				Path:    knowledgeDir,
-				Err:     err.Error(),
-			})
-		}
-		return failures
-	}
-	for _, catFile := range files {
-		orgFile := filepath.Join(knowledgeDir, catFile)
-		data, readErr := os.ReadFile(orgFile)
-		if readErr != nil {
-			log.Printf("warning: failed to read org knowledge file %s: %v", orgFile, readErr)
-			failures = append(failures, LoadFailure{
-				Project: orgName,
-				Path:    orgFile,
-				Err:     readErr.Error(),
-			})
-			continue
-		}
-		for _, sec := range knowledge.SplitSections(string(data)) {
-			heading, body := sec[0], sec[1]
-			doc := SearchDocument{
-				Summary:  fmt.Sprintf("%s: %s", catFile, heading),
-				Detail:   body,
-				Category: "conventions",
-				Project:  orgName,
-			}
-			id := fmt.Sprintf("%s/org-%s::%s", orgName, catFile, heading)
-			if addErr := idx.Index(id, doc); addErr != nil {
-				log.Printf("warning: failed to index %s: %v", id, addErr)
 			}
 		}
 	}

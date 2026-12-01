@@ -28,7 +28,7 @@ func TestQueryDynamicProjectReportsCorruptFile(t *testing.T) {
 	// it is a git repo. A bare directory is skipped by the startup scan and
 	// reached solely through the dynamic fallback.
 	proj := filepath.Join(root, "late-project")
-	agentsDir := filepath.Join(proj, ".agents")
+	agentsDir := filepath.Join(proj, "knowledge")
 	if err := knowledge.EnsureDir(agentsDir); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestQueryDynamicProjectReportsCorruptFile(t *testing.T) {
 // the fast path must not count a scoped build for a known project.
 func TestQueryKnownProjectDoesNotRebuildScoped(t *testing.T) {
 	root := t.TempDir()
-	agents := filepath.Join(root, "proj", ".agents")
+	agents := filepath.Join(root, "proj", "knowledge")
 	if err := knowledge.EnsureDir(agents); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}

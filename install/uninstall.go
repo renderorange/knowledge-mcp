@@ -23,7 +23,7 @@ func RunUninstall(args []string) error {
 }
 
 // runUninstall removes exactly what install wrote. It never touches
-// .agents/ dirs, stores, or indexes.
+// knowledge/ stores, .agents/ harness dirs, or indexes.
 func runUninstall(removeBinary bool) ([]string, error) {
 	rec, ok := LoadRecord()
 	if !ok {

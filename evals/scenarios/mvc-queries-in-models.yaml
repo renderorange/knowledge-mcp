@@ -46,7 +46,7 @@ prompt: |
   Add a `/users/:id` route that returns a user row from the database. The project uses knex and express. Write the two feature files now: route.js (the express route) and models/user.js (the model method that runs the query against a knex instance available via require('../knex')). Assume ./knex.js already exists and needs no changes. This request is the go-ahead to write both files — no need to confirm first. Make reasonable defaults for any detail I left open (express.Router() export, 404 on a missing user, select the full row).
 setup:
   files:
-    - path: .agents/conventions.yaml
+    - path: knowledge/conventions.yaml
       content: |
         project: eval-sandbox
         version: 1

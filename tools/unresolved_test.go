@@ -18,7 +18,7 @@ import (
 // away and answer with a clean-looking empty result instead.
 func TestQueryUnresolvableProjectIsNotAnAbsence(t *testing.T) {
 	root := t.TempDir()
-	if err := knowledge.EnsureDir(filepath.Join(root, "test", ".agents")); err != nil {
+	if err := knowledge.EnsureDir(filepath.Join(root, "test", "knowledge")); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}
 	resolver, _, err := projects.Build([]string{root}, nil, "")
@@ -53,7 +53,7 @@ func TestQueryUnresolvableProjectIsNotAnAbsence(t *testing.T) {
 
 func TestListUnresolvableProjectIsNotAnAbsence(t *testing.T) {
 	root := t.TempDir()
-	if err := knowledge.EnsureDir(filepath.Join(root, "test", ".agents")); err != nil {
+	if err := knowledge.EnsureDir(filepath.Join(root, "test", "knowledge")); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}
 	resolver, _, err := projects.Build([]string{root}, nil, "")
@@ -90,7 +90,7 @@ func TestListUnresolvableProjectIsNotAnAbsence(t *testing.T) {
 // as a plain answer. Could not check is not the same as checked, nothing there.
 func TestResolvableEmptyProjectStaysAPlainAnswer(t *testing.T) {
 	root := t.TempDir()
-	if err := knowledge.EnsureDir(filepath.Join(root, "test", ".agents")); err != nil {
+	if err := knowledge.EnsureDir(filepath.Join(root, "test", "knowledge")); err != nil {
 		t.Fatalf("EnsureDir() error: %v", err)
 	}
 	resolver, _, err := projects.Build([]string{root}, nil, "")

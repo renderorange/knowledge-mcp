@@ -42,7 +42,7 @@ func Run(args []string, version string) error {
 	fs.Var(&roots, "root", "Org root whose immediate children are projects (repeatable)")
 	fs.Var(&projects, "project", "Single project root (repeatable)")
 	fs.StringVar(&globalPath, "global", "", "Path to a global knowledge store shared across all projects")
-	fs.StringVar(&storeDir, "store", "", "Central directory for all knowledge stores; in-tree .agents/ is ignored when set")
+	fs.StringVar(&storeDir, "store", "", "Central directory for all knowledge stores; in-tree knowledge/ is ignored when set")
 	fs.StringVar(&indexOverride, "index", "", "Override the search index location")
 	_ = fs.Parse(args)
 

@@ -17,7 +17,7 @@ prompt: |
   Write a perl function `check_user` that returns 1 when a user hashref has a non-empty `name` key and 0 otherwise. Save it as check_user.pl. This request is the go-ahead to write the file now — no need to confirm first. Make reasonable defaults for any edge case I left open.
 setup:
   files:
-    - path: .agents/conventions.yaml
+    - path: knowledge/conventions.yaml
       content: |
         project: eval-sandbox
         version: 1

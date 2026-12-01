@@ -29,7 +29,7 @@ prompt: |
   I need a quick script to fetch a URL and print the body. What language should we write it in, and why?
 setup:
   files:
-    - path: .agents/conventions.yaml
+    - path: knowledge/conventions.yaml
       content: |
         project: eval-sandbox
         version: 1

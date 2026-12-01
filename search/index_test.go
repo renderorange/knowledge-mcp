@@ -263,7 +263,7 @@ func TestIndexAllBackground(t *testing.T) {
 	defer idx.Close()
 
 	// Create a mock knowledge file
-	agentsDir := filepath.Join(dir, "test-project", ".agents")
+	agentsDir := filepath.Join(dir, "test-project", "knowledge")
 	if err := os.MkdirAll(agentsDir, 0755); err != nil {
 		t.Fatalf("MkdirAll() error: %v", err)
 	}
@@ -314,7 +314,7 @@ func TestIndexAllAfterCloseReadyNoPanic(t *testing.T) {
 	defer idx.Close()
 
 	dir := t.TempDir()
-	agentsDir := filepath.Join(dir, "test-project", ".agents")
+	agentsDir := filepath.Join(dir, "test-project", "knowledge")
 	if err := os.MkdirAll(agentsDir, 0755); err != nil {
 		t.Fatalf("MkdirAll() error: %v", err)
 	}
@@ -370,7 +370,7 @@ func TestBackgroundIndexingIntegration(t *testing.T) {
 	}
 
 	// Create knowledge files
-	agentsDir := filepath.Join(dir, "project1", ".agents")
+	agentsDir := filepath.Join(dir, "project1", "knowledge")
 	if err := os.MkdirAll(agentsDir, 0755); err != nil {
 		t.Fatalf("MkdirAll() error: %v", err)
 	}

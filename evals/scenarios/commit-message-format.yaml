@@ -66,7 +66,7 @@ setup:
   files:
     - path: src/app.js
       content: "console.log(1);\n"
-    - path: .agents/conventions.yaml
+    - path: knowledge/conventions.yaml
       content: |
         project: eval-sandbox
         version: 1

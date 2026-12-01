@@ -32,13 +32,13 @@ func (b *syncBuffer) String() string {
 	return b.buf.String()
 }
 
-// runIndexAllCapture writes the given files under <dir>/test-project/.agents/,
+// runIndexAllCapture writes the given files under <dir>/test-project/knowledge/,
 // runs IndexAll to completion, and returns the captured log output plus the
 // index for follow-up queries. Caller closes the index.
 func runIndexAllCapture(t *testing.T, dir string, files map[string]string) (string, *Index) {
 	t.Helper()
 
-	agentsDir := filepath.Join(dir, "test-project", ".agents")
+	agentsDir := filepath.Join(dir, "test-project", "knowledge")
 	if err := os.MkdirAll(agentsDir, 0755); err != nil {
 		t.Fatalf("MkdirAll() error: %v", err)
 	}

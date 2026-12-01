@@ -75,7 +75,7 @@ full real-tier agent-behavior suite (needs a model provider). Scenarios live in
 
 ### Single-project
 
-Targets one project root. Indexes `knowledge/` in that project (legacy `.agents/` is still read).
+Targets one project root. Indexes its `knowledge/` store.
 
 ```jsonc
 // opencode.jsonc
@@ -145,16 +145,13 @@ Layout:
 
 ```
 <store>/
-  <project>/.agents/               # per-project store (qualified names nest:
-                                   #   <root>/<project> -> <store>/<root>/<project>/.agents)
-  <org>/.agents/knowledge/         # org-level markdown
+  <project>/knowledge/             # per-project store (qualified names nest:
+                                   #   <root>/<project> -> <store>/<root>/<project>/knowledge)
+  <org>/knowledge/                 # org store
 ```
 
-Central-store mode keeps the legacy `.agents/` layout in this release;
-in-tree stores use `knowledge/`.
-
-- In-tree `.agents/` dirs are ignored (startup warnings list them). Migrate
-  by moving them: `mkdir -p <store>/<address> && mv <project>/.agents <store>/<address>/.agents`.
+- In-tree `knowledge/` dirs are ignored (startup warnings list them). Migrate
+  by moving them: `mkdir -p <store>/<address> && mv <project>/knowledge <store>/<address>/knowledge`.
 - Only `--global` stays where it is; it merges into listings as usual.
 - `init_knowledge` initializes the central store for resolvable paths and
   errors for others (add them via `--project`/`--root` first).
@@ -184,13 +181,13 @@ in-tree stores use `knowledge/`.
 
 - The global store is addressed as `_global` and is also queryable directly.
 - `list_knowledge` marks merged global sections with a `(global)` suffix so they are never mistaken for the project's own entries; projects with no entries of their own are explicitly reported as having none.
-- The global store itself is just a directory with `knowledge/<category>.yaml` files (legacy `.agents/` is still read) — it can live in its own git repo.
+- The global store itself is just a directory with `knowledge/<category>.yaml` files — it can live in its own git repo.
 
 General notes:
 
 - Each `--root` discovers its immediate children as projects (one level deep — pass deeper directories as additional flags).
 - Duplicate project basenames across roots are addressed as `<root>/<project>` (e.g. `work/api`); `list_projects` shows which names need qualification.
-- `query_knowledge` accepts org root names to search that root's `knowledge/` store. YAML category files are indexed as entries; legacy `*.md` files are indexed **per `##` section**, so a query returns the matching section(s), not the entire file.
+- `query_knowledge` accepts org root names to search that root's `knowledge/` store. YAML category files are indexed as entries.
 - The search index is built **in memory** per server process at startup and
   does not survive a restart. There is no index on disk anywhere, no lock,
   and no contention — any number of instances may query concurrently.
@@ -199,7 +196,7 @@ General notes:
   `query_knowledge` never silently disagrees with `list_knowledge`. Use
   `reindex_knowledge` to force a full rebuild.
 - `--index <path>` is deprecated and ignored (the search index is in-memory).
-- Old leftover `.agents/.index/` and `<store>/.index/` directories and `$XDG_STATE_HOME/knowledge-mcp/` artifacts from earlier releases are inert and can be deleted.
+- Old leftover `.index/` directories and `$XDG_STATE_HOME/knowledge-mcp/` artifacts from earlier releases are inert and can be deleted.
 
 ### Startup Options
 
@@ -233,11 +230,11 @@ arguments — entry bodies are replaced by sizes and never written. Set
 
 | Tool | Description |
 |------|-------------|
-| `init_knowledge` | Create a project's knowledge directory structure (central store under `--store`) |
-| `write_knowledge` | Add a knowledge entry, or an org markdown section with `file` |
+| `init_knowledge` | Create a `knowledge/` store (YAML category files) |
+| `write_knowledge` | Add a knowledge entry to a category file |
 | `query_knowledge` | Full-text search with category filters |
 | `list_knowledge` | List all entries; entries with rules shown first as constraints |
-| `update_knowledge` | Update an entry by ID, or an org section body |
+| `update_knowledge` | Update an entry by ID |
 | `list_projects` | List all discovered projects (org-wide mode only) |
 | `reindex_knowledge` | Rebuild the search index from the store files (queries also refresh automatically) |
 
@@ -245,7 +242,7 @@ Queries are plain-text search with no operator syntax — special characters in 
 
 ## Knowledge File Format
 
-Entries are stored in `<project>/knowledge/<category>.yaml` (legacy `.agents/` is still read):
+Entries are stored in `<project>/knowledge/<category>.yaml`:
 
 - `conventions.yaml` — patterns, naming, build commands
 - `subsystems.yaml` — how things work
@@ -260,26 +257,18 @@ the project's own entries.
 
 The same layout is used at every scope: `<global>/knowledge/`,
 `<org>/knowledge/`, and `<project>/knowledge/`. `.agents/` is reserved for
-agent-harness assets (skills, plugins, commands); a store there is read only
-as a legacy fallback.
+agent-harness assets (skills, plugins, commands) and is never a store.
 
 ### Org stores
 
 Org roots use the same `knowledge/` store and YAML entry schema as projects,
-so org-level facts carry ids, categories, and `rule` constraints. Legacy
-markdown files in `knowledge/*.md` are still indexed per `##` section.
+so org-level facts carry ids, categories, and `rule` constraints. There is no
+separate org markdown format.
 
-- `write_knowledge` on an org root with `category` (and no `file`) writes a
-  YAML entry. With `file` it keeps the legacy markdown behavior: `file` (for
-  example `dsp-verification.md`), `summary` becomes the `##` heading,
-  `detail` the section body, and `source` is folded in as a final `Source:`
-  line.
-- `update_knowledge` on an org root takes a YAML id when `category` is given,
-  or the legacy id `org-<file>::<heading>` for a markdown section.
-- A heading collision is rejected with the matching `update_knowledge` id
-  rather than merged.
+- `write_knowledge` and `update_knowledge` require `category` and operate on
+  the org's `knowledge/<category>.yaml`.
 - Writes are atomic (temp file + fsync + rename) and take the same per-file
-  lock as YAML stores. Queries see them through the index fingerprint.
+  lock as any store. Queries see them through the index fingerprint.
 
 ### Rules / Constraints
 
@@ -343,13 +332,13 @@ The savings only materialize if the content respects the format:
 
 - **Detail is a summary** (10-20 lines of query-able facts), not a copy of the source files it was distilled from. Copying sources into `detail` doubles the token cost and saves nothing.
 - **No duplication with always-loaded instructions.** Rules that also live in an auto-loaded `AGENTS.md` are read at session start anyway; the store earns its keep by holding the *detail* behind those rules, so agents query it only when they actually need the enforcement specifics.
-- **Org-level stores are entries, not whole files.** YAML entries return individually; legacy `knowledge/*.md` sections are indexed per `##` heading, so `query_knowledge` on an org root returns only the matching sections.
+- **Org-level stores are entries, not whole files.** YAML entries return individually, so `query_knowledge` on an org root returns only the matching entries.
 
 Anti-patterns that erase the savings:
 
 - Storing whole documents or source code in `detail`.
 - Mirroring the same rules in both `AGENTS.md` and the store intentlessly.
-- Running `query_knowledge` with no query against org-level docs (returns every section).
+- Running `query_knowledge` with no query against an org store (returns every entry).
 
 ## License
 

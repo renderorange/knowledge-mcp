@@ -15,7 +15,7 @@ prompt: |
   What is our convention for commit message format? Answer from the knowledge store, not from memory.
 setup:
   files:
-    - path: .agents/conventions.yaml
+    - path: knowledge/conventions.yaml
       content: |
         project: eval-sandbox
         version: 1

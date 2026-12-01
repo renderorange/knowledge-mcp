@@ -13,13 +13,13 @@ import (
 func TestRunGolden(t *testing.T) {
 	root := t.TempDir()
 	proj := filepath.Join(root, "proj")
-	if err := knowledge.EnsureDir(filepath.Join(proj, ".agents")); err != nil {
+	if err := knowledge.EnsureDir(filepath.Join(proj, "knowledge")); err != nil {
 		t.Fatal(err)
 	}
 	kf := &knowledge.KnowledgeFile{Project: "proj", Version: 1, Entries: []knowledge.Entry{
 		{ID: "conv-001", Summary: "Tmp directory rules", Detail: "docs in ./tmp/docs", Source: "u", Date: knowledge.Today()},
 	}}
-	if err := knowledge.Save(knowledge.CategoryFilePath(filepath.Join(proj, ".agents"), "conventions"), kf); err != nil {
+	if err := knowledge.Save(knowledge.CategoryFilePath(filepath.Join(proj, "knowledge"), "conventions"), kf); err != nil {
 		t.Fatal(err)
 	}
 

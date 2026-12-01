@@ -40,7 +40,7 @@ const healthyYAML = "project: test\nversion: 1\nentries:\n    - id: conv-001\n  
 
 func TestRunDoctorHealthyFixture(t *testing.T) {
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	if err := os.MkdirAll(agents, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestRunDoctorUnresolvedPathFails(t *testing.T) {
 
 func TestRunDoctorSanitizesNothingBodies(t *testing.T) {
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	os.MkdirAll(agents, 0755)
 	os.WriteFile(filepath.Join(agents, "decisions.yaml"), []byte("project: test\nversion: 1\nentries:\n    - id: dec-001\n      summary: s\n      detail: MEGASECRET\n"), 0644)
 	out := captureStdout(t, func() {
@@ -103,7 +103,7 @@ func TestRunDoctorSanitizesNothingBodies(t *testing.T) {
 
 func TestRunDoctorIndexFlagIgnored(t *testing.T) {
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	if err := os.MkdirAll(agents, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -127,7 +127,7 @@ func TestRunDoctorIndexFlagIgnored(t *testing.T) {
 
 func TestRunDoctorNoIndexOnStartupIgnored(t *testing.T) {
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	if err := os.MkdirAll(agents, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +216,7 @@ func TestRunDoctorReportsVersionLocalAndSkew(t *testing.T) {
 	defer func() { osExecutable = oldExe }()
 
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	if err := os.MkdirAll(agents, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestRunDoctorNoSkewWhenVersionsAgree(t *testing.T) {
 	defer func() { osExecutable = oldExe }()
 
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	os.MkdirAll(agents, 0755)
 	os.WriteFile(filepath.Join(agents, "conventions.yaml"), []byte(healthyYAML), 0644)
 
@@ -266,7 +266,7 @@ func TestRunDoctorNoSkewWhenVersionsAgree(t *testing.T) {
 
 func TestRunDoctorReportsStoreLoadFailure(t *testing.T) {
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	if err := os.MkdirAll(agents, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func TestRunDoctorCheckUpdatesNoRequestWhenOff(t *testing.T) {
 	defer func() { checkUpdateFn = oldFn }()
 
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	os.MkdirAll(agents, 0755)
 	os.WriteFile(filepath.Join(agents, "conventions.yaml"), []byte(healthyYAML), 0644)
 
@@ -321,7 +321,7 @@ func TestRunDoctorCheckUpdatesBehind(t *testing.T) {
 	defer func() { checkUpdateFn = oldFn }()
 
 	proj := t.TempDir()
-	agents := filepath.Join(proj, ".agents")
+	agents := filepath.Join(proj, "knowledge")
 	os.MkdirAll(agents, 0755)
 	os.WriteFile(filepath.Join(agents, "conventions.yaml"), []byte(healthyYAML), 0644)
 

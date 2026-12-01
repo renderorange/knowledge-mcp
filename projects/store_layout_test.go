@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// The store lives in <owner>/knowledge. Legacy .agents/ is a fallback only.
-func TestAgentsDirPrefersKnowledge(t *testing.T) {
+// The store is <owner>/knowledge. There is no legacy fallback.
+func TestAgentsDirUsesKnowledge(t *testing.T) {
 	dir := mkdir(t, t.TempDir(), "proj")
 	mkdir(t, dir, "knowledge")
 
@@ -22,27 +22,6 @@ func TestAgentsDirPrefersKnowledge(t *testing.T) {
 
 	if want := filepath.Join(dir, "knowledge"); res.AgentsDir(ref) != want {
 		t.Errorf("AgentsDir = %q, want %q", res.AgentsDir(ref), want)
-	}
-	if want := filepath.Join(dir, "knowledge"); res.OrgKnowledgeDir(ref) != want {
-		t.Errorf("OrgKnowledgeDir = %q, want %q", res.OrgKnowledgeDir(ref), want)
-	}
-}
-
-func TestAgentsDirFallsBackToLegacyAgents(t *testing.T) {
-	dir := mkdir(t, t.TempDir(), "legacy")
-	mkdir(t, dir, ".agents")
-
-	res, _, err := Build(nil, []string{dir}, "")
-	if err != nil {
-		t.Fatalf("Build() error: %v", err)
-	}
-	ref, err := res.Resolve("legacy")
-	if err != nil {
-		t.Fatalf("Resolve() error: %v", err)
-	}
-
-	if want := filepath.Join(dir, ".agents"); res.AgentsDir(ref) != want {
-		t.Errorf("AgentsDir = %q, want legacy %q", res.AgentsDir(ref), want)
 	}
 }
 
