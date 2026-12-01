@@ -408,6 +408,9 @@ func storeFingerprint(res *projects.Resolver) string {
 		fmt.Fprintf(sum, "%s:%d\n", ref.Address, ref.Kind)
 		if ref.Kind == projects.KindOrg {
 			dir := res.OrgKnowledgeDir(ref)
+			for _, cat := range knowledge.ValidCategories() {
+				hashFileStamp(sum, knowledge.CategoryFilePath(dir, cat))
+			}
 			files, err := knowledge.OrgKnowledgeFiles(dir)
 			if err != nil {
 				fmt.Fprintf(sum, "error:%v\n", err)
@@ -471,10 +474,40 @@ func indexProjectKnowledge(idx bleve.Index, agentsDir, projectName string) []Loa
 	return failures
 }
 
-// indexOrgKnowledge indexes every markdown document in an org's knowledge
-// dir as sections.
+// indexOrgKnowledge indexes an org's knowledge directory. YAML category
+// files use the same schema as project stores (GH-48); legacy markdown
+// documents are still indexed per "##" section.
 func indexOrgKnowledge(idx bleve.Index, knowledgeDir, orgName string) []LoadFailure {
 	var failures []LoadFailure
+
+	for _, cat := range knowledge.ValidCategories() {
+		catPath := knowledge.CategoryFilePath(knowledgeDir, cat)
+		kf, loadErr := knowledge.Load(catPath)
+		if loadErr != nil {
+			if !os.IsNotExist(loadErr) {
+				log.Printf("warning: failed to load org knowledge file %s: %v", catPath, loadErr)
+				failures = append(failures, LoadFailure{
+					Project: orgName,
+					Path:    catPath,
+					Err:     loadErr.Error(),
+				})
+			}
+			continue
+		}
+		for _, entry := range kf.Entries {
+			doc := SearchDocument{
+				Summary:  entry.Summary,
+				Detail:   entry.Detail,
+				Rule:     entry.Rule,
+				Category: cat,
+				Project:  orgName,
+			}
+			if addErr := idx.Index(orgName+"/"+entry.ID, doc); addErr != nil {
+				log.Printf("warning: failed to index %s/%s: %v", orgName, entry.ID, addErr)
+			}
+		}
+	}
+
 	files, err := knowledge.OrgKnowledgeFiles(knowledgeDir)
 	if err != nil {
 		if !os.IsNotExist(err) {

@@ -403,10 +403,10 @@ func TestAgentsDirWithoutStore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve() error: %v", err)
 	}
-	if want := filepath.Join(dir, ".agents"); res.AgentsDir(ref) != want {
+	if want := filepath.Join(dir, "knowledge"); res.AgentsDir(ref) != want {
 		t.Errorf("AgentsDir = %q, want %q", res.AgentsDir(ref), want)
 	}
-	if want := filepath.Join(dir, ".agents", "knowledge"); res.OrgKnowledgeDir(ref) != want {
+	if want := filepath.Join(dir, "knowledge"); res.OrgKnowledgeDir(ref) != want {
 		t.Errorf("OrgKnowledgeDir = %q, want %q", res.OrgKnowledgeDir(ref), want)
 	}
 }
@@ -436,7 +436,7 @@ func TestAgentsDirWithStore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve(_global) error: %v", err)
 	}
-	if want := filepath.Join(globalDir, ".agents"); res.AgentsDir(gref) != want {
+	if want := filepath.Join(globalDir, "knowledge"); res.AgentsDir(gref) != want {
 		t.Errorf("AgentsDir(global) = %q, want %q (must never re-root)", res.AgentsDir(gref), want)
 	}
 }

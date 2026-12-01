@@ -45,6 +45,9 @@ func ListHandler(res *projects.Resolver, idx *search.Index) func(context.Context
 		}
 
 		if ref.Kind == projects.KindOrg {
+			orgEntries, orgFailures := listProjectEntries(res.OrgKnowledgeDir(ref), project, filterCategory, "")
+			failures = append(failures, orgFailures...)
+			output += orgEntries
 			output += listOrgEntries(idx, ref.Address, filterCategory)
 			if strings.TrimSpace(output) == "" {
 				return emptyOrError(failures), nil

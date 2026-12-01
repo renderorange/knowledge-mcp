@@ -25,7 +25,12 @@ func InitHandler(res *projects.Resolver) func(context.Context, mcp.CallToolReque
 			return mcp.NewToolResultError(fmt.Sprintf("path does not exist: %s", projectPath)), nil
 		}
 
-		agentsDir := filepath.Join(projectPath, ".agents")
+		agentsDir := filepath.Join(projectPath, "knowledge")
+		if _, kerr := os.Stat(agentsDir); os.IsNotExist(kerr) {
+			if info, aerr := os.Stat(filepath.Join(projectPath, ".agents")); aerr == nil && info.IsDir() {
+				agentsDir = filepath.Join(projectPath, ".agents")
+			}
+		}
 		resolvable := res != nil && res.Covers(projectPath)
 
 		if res != nil && res.StoreEnabled() {
