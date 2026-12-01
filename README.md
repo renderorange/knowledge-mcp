@@ -75,7 +75,7 @@ full real-tier agent-behavior suite (needs a model provider). Scenarios live in
 
 ### Single-project
 
-Targets one project root. Indexes `.agents/` in that project.
+Targets one project root. Indexes `knowledge/` in that project (legacy `.agents/` is still read).
 
 ```jsonc
 // opencode.jsonc
@@ -91,7 +91,7 @@ Targets one project root. Indexes `.agents/` in that project.
 
 ### Org-wide
 
-Discovers all projects under the org root. Indexes per-project `.agents/` and org-level `.agents/knowledge/`.
+Discovers all projects under the org root. Indexes per-project and org-level `knowledge/`.
 
 ```jsonc
 // opencode.jsonc
@@ -127,7 +127,7 @@ Repeat `--root` and `--project` as needed; they can be mixed:
 ### Central store
 
 `--store <dir>` re-roots every knowledge store under one central directory,
-keeping repos clean of `.agents/`:
+keeping repos clean of store dirs:
 
 ```jsonc
 // opencode.jsonc
@@ -149,6 +149,9 @@ Layout:
                                    #   <root>/<project> -> <store>/<root>/<project>/.agents)
   <org>/.agents/knowledge/         # org-level markdown
 ```
+
+Central-store mode keeps the legacy `.agents/` layout in this release;
+in-tree stores use `knowledge/`.
 
 - In-tree `.agents/` dirs are ignored (startup warnings list them). Migrate
   by moving them: `mkdir -p <store>/<address> && mv <project>/.agents <store>/<address>/.agents`.
@@ -181,13 +184,13 @@ Layout:
 
 - The global store is addressed as `_global` and is also queryable directly.
 - `list_knowledge` marks merged global sections with a `(global)` suffix so they are never mistaken for the project's own entries; projects with no entries of their own are explicitly reported as having none.
-- The global store itself is just a directory with `.agents/<category>.yaml` files — it can live in its own git repo.
+- The global store itself is just a directory with `knowledge/<category>.yaml` files (legacy `.agents/` is still read) — it can live in its own git repo.
 
 General notes:
 
 - Each `--root` discovers its immediate children as projects (one level deep — pass deeper directories as additional flags).
 - Duplicate project basenames across roots are addressed as `<root>/<project>` (e.g. `work/api`); `list_projects` shows which names need qualification.
-- `query_knowledge` accepts org root names to search that root's `.agents/knowledge/` files. Every `.md` file in that directory is indexed (not a fixed filename allowlist), and documents are indexed **per `##` section**, so a query returns the matching section(s), not the entire file.
+- `query_knowledge` accepts org root names to search that root's `knowledge/` store. YAML category files are indexed as entries; legacy `*.md` files are indexed **per `##` section**, so a query returns the matching section(s), not the entire file.
 - The search index is built **in memory** per server process at startup and
   does not survive a restart. There is no index on disk anywhere, no lock,
   and no contention — any number of instances may query concurrently.
@@ -242,7 +245,7 @@ Queries are plain-text search with no operator syntax — special characters in 
 
 ## Knowledge File Format
 
-Entries are stored in `<project>/.agents/<category>.yaml`:
+Entries are stored in `<project>/knowledge/<category>.yaml` (legacy `.agents/` is still read):
 
 - `conventions.yaml` — patterns, naming, build commands
 - `subsystems.yaml` — how things work
@@ -255,20 +258,26 @@ list parses as zero entries. `list_knowledge` marks entries merged from a
 shared global store with a `(global)` suffix so they are never mistaken for
 the project's own entries.
 
-### Org Markdown Files
+The same layout is used at every scope: `<global>/knowledge/`,
+`<org>/knowledge/`, and `<project>/knowledge/`. `.agents/` is reserved for
+agent-harness assets (skills, plugins, commands); a store there is read only
+as a legacy fallback.
 
-Org roots keep knowledge as markdown in `<org>/.agents/knowledge/*.md`,
-indexed per `##` section.
+### Org stores
 
-- `write_knowledge` on an org root requires `file` (for example
-  `dsp-verification.md`). `summary` becomes the `##` heading, `detail` the
-  section body, and `source` is folded in as a final `Source:` line. Omit
-  `file` to get the available files; a bare new `*.md` name creates it.
-- `update_knowledge` on an org root takes the id
-  `org-<file>::<heading>` and only applies `detail`. The heading is preserved
-  and the trailing `Source:` line is carried over.
+Org roots use the same `knowledge/` store and YAML entry schema as projects,
+so org-level facts carry ids, categories, and `rule` constraints. Legacy
+markdown files in `knowledge/*.md` are still indexed per `##` section.
+
+- `write_knowledge` on an org root with `category` (and no `file`) writes a
+  YAML entry. With `file` it keeps the legacy markdown behavior: `file` (for
+  example `dsp-verification.md`), `summary` becomes the `##` heading,
+  `detail` the section body, and `source` is folded in as a final `Source:`
+  line.
+- `update_knowledge` on an org root takes a YAML id when `category` is given,
+  or the legacy id `org-<file>::<heading>` for a markdown section.
 - A heading collision is rejected with the matching `update_knowledge` id
-  rather than merged. `rule` and `supersedes` do not apply to sections.
+  rather than merged.
 - Writes are atomic (temp file + fsync + rename) and take the same per-file
   lock as YAML stores. Queries see them through the index fingerprint.
 
@@ -334,7 +343,7 @@ The savings only materialize if the content respects the format:
 
 - **Detail is a summary** (10-20 lines of query-able facts), not a copy of the source files it was distilled from. Copying sources into `detail` doubles the token cost and saves nothing.
 - **No duplication with always-loaded instructions.** Rules that also live in an auto-loaded `AGENTS.md` are read at session start anyway; the store earns its keep by holding the *detail* behind those rules, so agents query it only when they actually need the enforcement specifics.
-- **Org-level queries get sections, not files.** `.agents/knowledge/*.md` is indexed per `##` heading, so `query_knowledge` on an org root returns only the matching sections.
+- **Org-level stores are entries, not whole files.** YAML entries return individually; legacy `knowledge/*.md` sections are indexed per `##` heading, so `query_knowledge` on an org root returns only the matching sections.
 
 Anti-patterns that erase the savings:
 

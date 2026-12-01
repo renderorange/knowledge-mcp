@@ -49,10 +49,10 @@ func TestInitHandler(t *testing.T) {
 		t.Fatal("InitHandler() returned nil")
 	}
 
-	// Verify .agents/ was created
-	agentsDir := filepath.Join(dir, ".agents")
+	// Verify knowledge/ was created (GH-48 store layout)
+	agentsDir := filepath.Join(dir, "knowledge")
 	if _, statErr := os.Stat(agentsDir); os.IsNotExist(statErr) {
-		t.Error(".agents/ directory not created")
+		t.Error("knowledge/ directory not created")
 	}
 
 	// Verify category files exist
@@ -692,7 +692,7 @@ func TestConcurrentWriteAndUpdate(t *testing.T) {
 
 func TestOrgRefWriteGuard(t *testing.T) {
 	root := t.TempDir()
-	knowledge.EnsureDir(filepath.Join(root, ".agents", "knowledge"))
+	knowledge.EnsureDir(filepath.Join(root, "knowledge"))
 
 	resolver, _, err := projects.Build([]string{root}, nil, "")
 	if err != nil {
@@ -700,21 +700,22 @@ func TestOrgRefWriteGuard(t *testing.T) {
 	}
 	rootName := filepath.Base(root)
 
+	// GH-48: a category write is allowed on an org root. The remaining
+	// guard is a write with neither category nor file, which has no target.
 	req := mcp.CallToolRequest{}
 	req.Params.Arguments = map[string]interface{}{
-		"project":  rootName,
-		"category": "conventions",
-		"summary":  "s",
-		"detail":   "d",
-		"source":   "test",
+		"project": rootName,
+		"summary": "s",
+		"detail":  "d",
+		"source":  "test",
 	}
 	result, _ := WriteHandler(resolver, nil)(context.Background(), req)
 	if result == nil || !result.IsError {
-		t.Fatal("write to org root should be an error")
+		t.Fatal("org write with neither category nor file should be an error")
 	}
 	content := extractTextContent(t, result)
-	if !strings.Contains(content, "org root") {
-		t.Errorf("error should mention org root, got: %s", content)
+	if !strings.Contains(content, "file") {
+		t.Errorf("error should name the missing file/category, got: %s", content)
 	}
 }
 

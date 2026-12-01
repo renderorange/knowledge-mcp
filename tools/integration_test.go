@@ -192,7 +192,7 @@ func TestEndToEnd(t *testing.T) {
 	}
 
 	// Verify update persisted and date refreshed
-	agentsDir := filepath.Join(dir, ".agents")
+	agentsDir := filepath.Join(dir, "knowledge")
 	loaded, _ := knowledge.Load(knowledge.CategoryFilePath(agentsDir, "decisions"))
 	if loaded.Entries[0].Summary != "Updated sag floor" {
 		t.Errorf("summary = %q, want %q", loaded.Entries[0].Summary, "Updated sag floor")

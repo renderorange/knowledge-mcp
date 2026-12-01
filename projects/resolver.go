@@ -125,6 +125,14 @@ func BuildWithStore(roots, projects []string, global, store string) (*Resolver, 
 			return nil, nil, fmt.Errorf("scan root %q: %w", rp, err)
 		}
 		warnings = append(warnings, childWarnings...)
+		// The org store is <root>/knowledge. When it resolves through a
+		// symlink into a child repo, that repo is the store, not a project.
+		orgStoreDir := ""
+		if storePath == "" {
+			if resolved, err := filepath.EvalSymlinks(filepath.Join(rp, "knowledge")); err == nil {
+				orgStoreDir = resolved
+			}
+		}
 		for _, child := range children {
 			if storePath != "" && pathWithin(child.Path, storePath) {
 				warnings = append(warnings, fmt.Sprintf(
@@ -135,6 +143,12 @@ func BuildWithStore(roots, projects []string, global, store string) (*Resolver, 
 			if storePath != "" && child.Name == ".index" {
 				warnings = append(warnings, fmt.Sprintf(
 					"skipping %s under root %s: name is a reserved knowledge-mcp artifact directory (legacy store index)",
+					child.Name, rp))
+				continue
+			}
+			if orgStoreDir != "" && pathWithin(orgStoreDir, child.Path) {
+				warnings = append(warnings, fmt.Sprintf(
+					"skipping %s under root %s: it holds the org store at knowledge/",
 					child.Name, rp))
 				continue
 			}
@@ -414,18 +428,52 @@ func (r *Resolver) StoreEnabled() bool {
 }
 
 // AgentsDir returns the knowledge directory for a ref: its in-tree
-// .agents/ when no store is configured, or its slot in the central store.
+// knowledge/ when present, or its slot in the central store. The legacy
+// .agents/ directory is a read fallback for stores created before GH-48.
 // The global store is never re-rooted.
 func (r *Resolver) AgentsDir(ref Ref) string {
 	if r.store != "" && ref.Kind != KindGlobal {
 		return filepath.Join(r.store, ref.Address, ".agents")
 	}
-	return filepath.Join(ref.Path, ".agents")
+	return storeDirFor(ref.Path)
 }
 
 // OrgKnowledgeDir returns the org-level knowledge directory for an org ref.
+// It shares the AgentsDir shape (knowledge/), except that legacy org stores
+// keep their markdown under .agents/knowledge/.
 func (r *Resolver) OrgKnowledgeDir(ref Ref) string {
-	return filepath.Join(r.AgentsDir(ref), "knowledge")
+	if r.store != "" {
+		return filepath.Join(r.AgentsDir(ref), "knowledge")
+	}
+	primary := filepath.Join(ref.Path, "knowledge")
+	if isDir(primary) {
+		return primary
+	}
+	legacy := filepath.Join(ref.Path, ".agents", "knowledge")
+	if isDir(legacy) {
+		return legacy
+	}
+	return primary
+}
+
+// storeDirFor returns <path>/knowledge when present, else the legacy
+// <path>/.agents. A path with neither defaults to knowledge/ so new stores
+// are created at the current layout.
+func storeDirFor(path string) string {
+	primary := filepath.Join(path, "knowledge")
+	if isDir(primary) {
+		return primary
+	}
+	legacy := filepath.Join(path, ".agents")
+	if isDir(legacy) {
+		return legacy
+	}
+	return primary
+}
+
+func isDir(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 // RefForPath returns the ref registered for an exact canonical path.
@@ -530,12 +578,10 @@ func ScanRoot(root string) ([]Ref, []string, error) {
 }
 
 func hasOrgKnowledge(root, store string) bool {
-	knowledgePath := filepath.Join(root, ".agents", "knowledge")
 	if store != "" {
-		knowledgePath = filepath.Join(store, filepath.Base(root), ".agents", "knowledge")
+		return isDir(filepath.Join(store, filepath.Base(root), ".agents", "knowledge"))
 	}
-	info, err := os.Stat(knowledgePath)
-	return err == nil && info.IsDir()
+	return isDir(filepath.Join(root, "knowledge")) || isDir(filepath.Join(root, ".agents", "knowledge"))
 }
 
 func canonicalize(p string) (string, bool) {
