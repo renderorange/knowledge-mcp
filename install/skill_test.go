@@ -24,3 +24,17 @@ func TestRenderSkillMDContent(t *testing.T) {
 		}
 	}
 }
+
+// The org store uses the same knowledge/<category>.yaml layout as projects
+// (GH-48/GH-50). The skill must not send agents at the removed markdown API.
+func TestRenderSkillMDOrgStoreWording(t *testing.T) {
+	md := string(RenderSkillMD(tools.Registry))
+	for _, stale := range []string{"file=<name>.md", "markdown SECTIONS", "summary is the section heading"} {
+		if strings.Contains(md, stale) {
+			t.Errorf("skill still describes the removed org markdown store: %q", stale)
+		}
+	}
+	if !strings.Contains(md, "<org>/knowledge/<category>.yaml") {
+		t.Errorf("skill does not say where org entries are written")
+	}
+}

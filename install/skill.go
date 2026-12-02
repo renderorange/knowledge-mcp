@@ -37,7 +37,7 @@ func RenderSkillMD(registry []tools.ToolSpec) []byte {
 		"## Capture workflow\n" +
 		"\n" +
 		"- write_knowledge when a convention, subsystem fact, or decision is established.\n" +
-		"- On an org root, pass file=<name>.md: summary is the section heading and detail the body.\n" +
+		"- On an org root the store is the same YAML layout as a project: pass `category` and the entry lands in `<org>/knowledge/<category>.yaml`.\n" +
 		"- detail: 10-20 lines of query-able facts; never copy source files.\n" +
 		"- source: record how the knowledge was learned.\n" +
 		"- rule field: an imperative prohibition/requirement (surfaced first in lists).\n" +
@@ -48,7 +48,7 @@ func RenderSkillMD(registry []tools.ToolSpec) []byte {
 		"- summaries are not rules: list summaries omit enforcement details — query\n" +
 		"  before acting.\n" +
 		"- Never duplicate always-loaded AGENTS.md instructions into the store.\n" +
-		"- Org-level queries return markdown SECTIONS, not whole documents.\n" +
+		"- Org-level queries return YAML entries from `<org>/knowledge/`, the same as projects; there are no markdown sections.\n" +
 		"- Merged global entries are labeled (global) in listings.\n" +
 		"- Under --store (central store mode), the store is single-writer: only one\n" +
 		"  server may run against it.\n"
