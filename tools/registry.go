@@ -39,6 +39,14 @@ type ToolSpec struct {
 	Purpose     string // one line used by generated agent instructions
 	Description string // full MCP tool description
 	Params      []ParamSpec
+	// ApplyOutputSchema sets the tool's output schema. It is a function rather
+	// than a schema value because mcp-go's WithOutputSchema is generic, so the
+	// concrete type must be known at the call site.
+	//
+	// A tool that returns data is not self-describing without this: the caller
+	// otherwise learns the shape by trial, and a prose response is
+	// indistinguishable from a structured one until it fails to parse.
+	ApplyOutputSchema func(*mcp.Tool)
 }
 
 // Registry lists every MCP tool the server serves, in registration order.
@@ -118,5 +126,19 @@ func (t ToolSpec) MCPTool() mcp.Tool {
 			opts = append(opts, mcp.WithNumber(p.Name, propOpts...))
 		}
 	}
-	return mcp.NewTool(t.Name, opts...)
+	tool := mcp.NewTool(t.Name, opts...)
+	applyOutputSchemas(t, &tool)
+	return tool
+}
+
+// applyOutputSchemas attaches each tool's declared output schema. Kept separate
+// from MCPTool because WithOutputSchema is generic and cannot be stored in a
+// struct field as a value.
+func applyOutputSchemas(spec ToolSpec, tool *mcp.Tool) {
+	switch spec.Name {
+	case ToolListProjects:
+		mcp.WithOutputSchema[projectList]()(tool)
+	case ToolListKnowledge:
+		mcp.WithOutputSchema[knowledgeList]()(tool)
+	}
 }
