@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -116,11 +117,34 @@ func TestListSurfacesCorruptStoreFile(t *testing.T) {
 		t.Fatalf("handler error: %v", err)
 	}
 	text := extractTextContent(t, result)
-	if !strings.Contains(text, "conventions.yaml") {
-		t.Errorf("list text does not name the corrupt file:\n%s", text)
+
+	// The warning travels inside the payload, so a caller reading the JSON sees
+	// it. Prepending a line would make the response unparseable.
+	var payload struct {
+		Constraints []entryRef           `json:"constraints"`
+		Entries     []entryRef           `json:"entries"`
+		Failures    []search.LoadFailure `json:"failures"`
+		Empty       bool                 `json:"empty"`
 	}
-	if !strings.HasPrefix(text, "warning:") {
-		t.Errorf("list warning must be the first line:\n%s", text)
+	if err := json.Unmarshal([]byte(text), &payload); err != nil {
+		t.Fatalf("list_knowledge did not return parseable JSON: %v\n%s", err, text)
+	}
+	if len(payload.Failures) == 0 {
+		t.Fatalf("list reported no failures for a corrupt store:\n%s", text)
+	}
+	var named bool
+	for _, f := range payload.Failures {
+		if strings.Contains(f.Path, "conventions.yaml") {
+			named = true
+		}
+	}
+	if !named {
+		t.Errorf("list failures do not name the corrupt file:\n%s", text)
+	}
+	// An empty list from a store that partly failed to load must not read as
+	// "nothing here".
+	if payload.Empty {
+		t.Errorf("an incomplete store must not be reported as empty:\n%s", text)
 	}
 }
 

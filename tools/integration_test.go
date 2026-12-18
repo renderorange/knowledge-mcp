@@ -306,7 +306,20 @@ func TestFullWorkflow(t *testing.T) {
 		t.Fatalf("list_projects error: %v", err)
 	}
 	listText := extractTextContent(t, listResult)
-	if !strings.Contains(listText, "- app") || !strings.Contains(listText, "- lib") {
+	var projectsPayload struct {
+		Projects []struct {
+			Name string `json:"name"`
+			Path string `json:"path"`
+		} `json:"projects"`
+	}
+	if err := json.Unmarshal([]byte(listText), &projectsPayload); err != nil {
+		t.Fatalf("list_projects did not return parseable JSON: %v\n%s", err, listText)
+	}
+	names := map[string]bool{}
+	for _, p := range projectsPayload.Projects {
+		names[p.Name] = true
+	}
+	if !names["app"] || !names["lib"] {
 		t.Fatalf("list_projects failed: %s", listText)
 	}
 

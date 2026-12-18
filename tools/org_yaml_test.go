@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -125,7 +126,19 @@ func TestOrgWriteYAMLWithCategory(t *testing.T) {
 		t.Fatalf("ListHandler() error: %v", err)
 	}
 	listContent := extractTextContent(t, listResult)
-	if !strings.Contains(listContent, "[conv-001] NEVER flash firmware from a browser") {
+	var orgListed struct {
+		Constraints []entryRef `json:"constraints"`
+	}
+	if err := json.Unmarshal([]byte(listContent), &orgListed); err != nil {
+		t.Fatalf("list_knowledge did not return parseable JSON: %v\n%s", err, listContent)
+	}
+	var orgRule bool
+	for _, c := range orgListed.Constraints {
+		if c.ID == "conv-001" && strings.Contains(c.Rule, "NEVER flash firmware from a browser") {
+			orgRule = true
+		}
+	}
+	if !orgRule {
 		t.Errorf("org rule not surfaced as a constraint: %s", listContent)
 	}
 

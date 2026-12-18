@@ -2,6 +2,7 @@ package tools
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -1002,10 +1003,17 @@ func TestWriteWithRule(t *testing.T) {
 	listResult, _ := listHandler(context.Background(), listReq)
 	listContent := extractTextContent(t, listResult)
 
-	if !strings.Contains(listContent, "## constraints") {
-		t.Errorf("list output missing constraints section: %s", listContent)
+	var listed struct {
+		Constraints []entryRef `json:"constraints"`
+		Entries     []entryRef `json:"entries"`
 	}
-	if !strings.Contains(listContent, "NEVER create files outside ./tmp") {
+	if err := json.Unmarshal([]byte(listContent), &listed); err != nil {
+		t.Fatalf("list_knowledge did not return parseable JSON: %v\n%s", err, listContent)
+	}
+	if len(listed.Constraints) != 1 {
+		t.Fatalf("expected the rule to be listed as a constraint, got %d: %s", len(listed.Constraints), listContent)
+	}
+	if !strings.Contains(listed.Constraints[0].Rule, "NEVER create files outside ./tmp") {
 		t.Errorf("list output missing rule text: %s", listContent)
 	}
 }
@@ -1116,17 +1124,42 @@ func TestListGlobalProvenance(t *testing.T) {
 	result, _ := handler(context.Background(), req)
 	content := extractTextContent(t, result)
 
-	if !strings.Contains(content, "## constraints (global)") {
-		t.Errorf("global constraints section missing label: %s", content)
+	var payload struct {
+		Constraints []entryRef `json:"constraints"`
+		Entries     []entryRef `json:"entries"`
 	}
-	if !strings.Contains(content, "## conventions (global)") {
-		t.Errorf("global conventions section missing label: %s", content)
+	if err := json.Unmarshal([]byte(content), &payload); err != nil {
+		t.Fatalf("list_knowledge did not return parseable JSON: %v\n%s", err, content)
 	}
-	if !strings.Contains(content, "NEVER violate this") {
+
+	// Every entry must name the store it came from, or a merged list reads as
+	// the project's own knowledge.
+	for _, c := range payload.Constraints {
+		if c.Project != "_global" {
+			t.Errorf("global constraint %s has project %q, want _global", c.ID, c.Project)
+		}
+	}
+	for _, e := range payload.Entries {
+		if e.Project != "_global" {
+			t.Errorf("global entry %s has project %q, want _global", e.ID, e.Project)
+		}
+	}
+
+	var ruleFound bool
+	for _, c := range payload.Constraints {
+		if c.Rule == "NEVER violate this" {
+			ruleFound = true
+		}
+	}
+	if !ruleFound {
 		t.Errorf("global rule text missing: %s", content)
 	}
-	if !strings.Contains(content, "no project-specific knowledge entries found") {
-		t.Errorf("missing empty-project note: %s", content)
+
+	// The project has no store of its own, so nothing may claim to be from it.
+	for _, c := range payload.Constraints {
+		if c.Project == "myproj" {
+			t.Errorf("project contributed an entry it does not have: %s", content)
+		}
 	}
 }
 
@@ -1157,26 +1190,37 @@ func TestListConstraintsSeparation(t *testing.T) {
 	result, _ := handler(context.Background(), req)
 	content := extractTextContent(t, result)
 
-	if !strings.Contains(content, "## constraints") {
-		t.Errorf("missing constraints section: %s", content)
+	var payload struct {
+		Constraints []entryRef `json:"constraints"`
+		Entries     []entryRef `json:"entries"`
 	}
-	if !strings.Contains(content, "NEVER violate this") {
-		t.Errorf("missing rule in constraints: %s", content)
-	}
-	if !strings.Contains(content, "[conv-002]") {
-		t.Errorf("missing constrained entry ID: %s", content)
+	if err := json.Unmarshal([]byte(content), &payload); err != nil {
+		t.Fatalf("list_knowledge did not return parseable JSON: %v\n%s", err, content)
 	}
 
-	constraintsIdx := strings.Index(content, "## constraints")
-	regularIdx := strings.Index(content, "## conventions")
-	if constraintsIdx >= regularIdx {
-		t.Errorf("constraints section should appear before regular entries")
+	if len(payload.Constraints) != 1 {
+		t.Fatalf("expected 1 constraint, got %d: %s", len(payload.Constraints), content)
 	}
-	if strings.Contains(content[regularIdx:], "Constrained entry") {
-		t.Errorf("constrained entry should not appear in regular entries section: %s", content[regularIdx:])
+	if payload.Constraints[0].ID != "conv-002" {
+		t.Errorf("constraint id = %q, want conv-002", payload.Constraints[0].ID)
 	}
-	if !strings.Contains(content[regularIdx:], "Regular entry") {
-		t.Errorf("regular entry should appear in regular entries section: %s", content[regularIdx:])
+	if payload.Constraints[0].Rule != "NEVER violate this" {
+		t.Errorf("constraint rule = %q", payload.Constraints[0].Rule)
+	}
+
+	if len(payload.Entries) != 1 {
+		t.Fatalf("expected 1 regular entry, got %d: %s", len(payload.Entries), content)
+	}
+	if payload.Entries[0].ID != "conv-001" {
+		t.Errorf("regular entry id = %q, want conv-001", payload.Entries[0].ID)
+	}
+
+	// A rule is a constraint, not a body entry. Reporting it in both places
+	// doubles it in any consumer that concatenates the two.
+	for _, e := range payload.Entries {
+		if e.ID == "conv-002" {
+			t.Errorf("constrained entry also appears in entries: %s", content)
+		}
 	}
 }
 
