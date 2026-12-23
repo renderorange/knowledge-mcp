@@ -60,11 +60,16 @@ func TestRunInstallWritesAllArtifacts(t *testing.T) {
 	}
 	cfgPath, _ := OpencodeConfigPath()
 	cfgData, _ := os.ReadFile(cfgPath)
-	if !strings.Contains(string(cfgData), "\"type\": \"local\"") {
-		t.Errorf("opencode config entry missing:\n%s", cfgData)
-	}
-	if !strings.Contains(string(cfgData), "--root") {
-		t.Errorf("flags missing from config entry:\n%s", cfgData)
+	for _, want := range []string{
+		"\"type\": \"local\"",
+		"--root",
+		"\"servers\": {",
+		"\"cwd\": ",
+		"\"pool\": true",
+	} {
+		if !strings.Contains(string(cfgData), want) {
+			t.Errorf("opencode config entry missing %q:\n%s", want, cfgData)
+		}
 	}
 	rec, ok := LoadRecord()
 	if !ok {

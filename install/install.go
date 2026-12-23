@@ -72,6 +72,7 @@ func runInstall(cfg installConfig) ([]string, error) {
 	}
 
 	flags := commandFlags(cfg)
+	home := mustHome()
 
 	// Merge the opencode config first — the riskiest step. On failure print
 	// the paste-able snippet and abort before writing anything else.
@@ -83,11 +84,11 @@ func runInstall(cfg installConfig) ([]string, error) {
 	if b, rerr := os.ReadFile(configPath); rerr == nil {
 		existingCfg = b
 	}
-	merged, changed, mergeErr := MergeMCPEntry(existingCfg, cfg.BinPath, flags)
+	merged, changed, mergeErr := MergeMCPEntry(existingCfg, cfg.BinPath, flags, home)
 	if mergeErr != nil {
-		entry, _ := renderEntry(cfg.BinPath, flags, "  ")
+		entry, _ := renderEntry(cfg.BinPath, flags, home, "      ")
 		fmt.Fprintf(os.Stderr, "error: could not merge the MCP entry into %s: %v\n", configPath, mergeErr)
-		fmt.Fprintf(os.Stderr, "Add the following to the \"mcp\" section of %s manually:\n%s", configPath, entry)
+		fmt.Fprintf(os.Stderr, "Add the following to the \"mcp\".\"servers\" object of %s manually:\n%s\n", configPath, entry)
 		return nil, mergeErr
 	}
 	if changed {
@@ -98,7 +99,6 @@ func runInstall(cfg installConfig) ([]string, error) {
 
 	// Merge the external_directory permission rule so the MCP server can
 	// access its XDG state dir without prompting.
-	home := mustHome()
 	stateDir := filepath.Join(home, ".local", "state", "knowledge-mcp")
 	if d := os.Getenv("XDG_STATE_HOME"); d != "" {
 		stateDir = filepath.Join(d, "knowledge-mcp")
