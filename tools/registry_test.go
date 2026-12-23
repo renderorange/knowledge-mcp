@@ -1,6 +1,25 @@
 package tools
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
+
+func TestProjectToolDescriptionsMentionRequiredProjectAndGlobal(t *testing.T) {
+	for _, name := range []string{ToolQueryKnowledge, ToolListKnowledge} {
+		var desc string
+		for _, spec := range Registry {
+			if spec.Name == name {
+				desc = spec.Description
+			}
+		}
+		for _, want := range []string{"Requires project", `"_global"`} {
+			if !strings.Contains(desc, want) {
+				t.Errorf("%s description missing %q: %q", name, want, desc)
+			}
+		}
+	}
+}
 
 func TestRegistryComplete(t *testing.T) {
 	want := map[string]bool{
