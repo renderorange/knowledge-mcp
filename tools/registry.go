@@ -72,7 +72,7 @@ var Registry = []ToolSpec{
 	},
 	{
 		Name: ToolQueryKnowledge, Purpose: "Full-text search across knowledge entries",
-		Description: "Search knowledge entries by text and category",
+		Description: "Search knowledge entries by text and category. Requires project (a project name, or \"_global\" for the shared store).",
 		Params: []ParamSpec{
 			{Name: "project", Description: "Project name (bare if unique, else root/project)", Type: "string", Required: true},
 			{Name: "query", Description: "Full-text search query", Type: "string"},
@@ -82,7 +82,7 @@ var Registry = []ToolSpec{
 	},
 	{
 		Name: ToolListKnowledge, Purpose: "List all entries; rules shown first as constraints",
-		Description: "List all knowledge entries for a project. Entries with a rule are shown first under constraints.",
+		Description: "List all knowledge entries for a project. Entries with a rule are shown first under constraints. Requires project (a project name, or \"_global\" for the shared store).",
 		Params: []ParamSpec{
 			{Name: "project", Description: "Project name (bare if unique, else root/project)", Type: "string", Required: true},
 			{Name: "category", Description: fmt.Sprintf("Filter by category: %s", categoryNames()), Type: "string"},

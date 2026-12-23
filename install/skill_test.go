@@ -25,6 +25,21 @@ func TestRenderSkillMDContent(t *testing.T) {
 	}
 }
 
+func TestRenderSkillMDCodeModeCallForm(t *testing.T) {
+	md := string(RenderSkillMD(tools.Registry))
+	for _, want := range []string{
+		`tools["knowledge-mcp"].query_knowledge`,
+		`project:`,
+		`"_global"`,
+		`tools["knowledge-mcp"].list_projects()`,
+		`search({ namespace: "knowledge-mcp" })`,
+	} {
+		if !strings.Contains(md, want) {
+			t.Errorf("skill missing Code Mode call-form detail %q", want)
+		}
+	}
+}
+
 // The org store uses the same knowledge/<category>.yaml layout as projects
 // (GH-48/GH-50). The skill must not send agents at the removed markdown API.
 func TestRenderSkillMDOrgStoreWording(t *testing.T) {

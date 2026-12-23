@@ -28,6 +28,22 @@ func RenderSkillMD(registry []tools.ToolSpec) []byte {
 		"| Tool | Purpose |\n" +
 		"|---|---|\n" +
 		rows.String() +
+		"\n## Calling from OpenCode Code Mode\n" +
+		"\n" +
+		"When a harness exposes MCP tools through a namespace, invoke them with the\n" +
+		"bracketed tool path:\n" +
+		"\n" +
+		"    tools[\"knowledge-mcp\"].query_knowledge({\n" +
+		"      project: \"my-project\", // required: project name, or \"_global\" for the shared store\n" +
+		"      query: \"conventions\",\n" +
+		"    })\n" +
+		"\n" +
+		"Use `tools[\"knowledge-mcp\"].list_projects()` to list valid project names.\n" +
+		"Do not guess tool names or argument shapes: resolve the namespace with\n" +
+		"`search({ namespace: \"knowledge-mcp\" })` when unsure.\n" +
+		"\n" +
+		"Direct-tool harnesses call the bare tool names (`query_knowledge(...)`).\n" +
+		"\n" +
 		"## Session start\n" +
 		"\n" +
 		"1. list_knowledge(project=\"<name>\") — constraints are shown first; read them.\n" +
