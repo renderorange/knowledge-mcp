@@ -81,9 +81,13 @@ Targets one project root. Indexes its `knowledge/` store.
 // opencode.jsonc
 {
   "mcp": {
-    "knowledge-mcp": {
-      "command": ["knowledge-mcp", "--project", "/path/to/project"],
-      "type": "local"
+    "servers": {
+      "knowledge-mcp": {
+        "command": ["knowledge-mcp", "--project", "/path/to/project"],
+        "type": "local",
+        "cwd": "/home/you",
+        "pool": true
+      }
     }
   }
 }
@@ -97,9 +101,13 @@ Discovers all projects under the org root. Indexes per-project and org-level `kn
 // opencode.jsonc
 {
   "mcp": {
-    "knowledge-mcp": {
-      "command": ["knowledge-mcp", "--root", "/path/to/org"],
-      "type": "local"
+    "servers": {
+      "knowledge-mcp": {
+        "command": ["knowledge-mcp", "--root", "/path/to/org"],
+        "type": "local",
+        "cwd": "/home/you",
+        "pool": true
+      }
     }
   }
 }
@@ -113,12 +121,16 @@ Repeat `--root` and `--project` as needed; they can be mixed:
 // opencode.jsonc
 {
   "mcp": {
-    "knowledge-mcp": {
-      "command": ["knowledge-mcp",
-        "--root", "/home/blaine/git",
-        "--root", "/home/blaine/work",
-        "--project", "/scratch/proto"],
-      "type": "local"
+    "servers": {
+      "knowledge-mcp": {
+        "command": ["knowledge-mcp",
+          "--root", "/home/blaine/git",
+          "--root", "/home/blaine/work",
+          "--project", "/scratch/proto"],
+        "type": "local",
+        "cwd": "/home/you",
+        "pool": true
+      }
     }
   }
 }
@@ -133,9 +145,13 @@ keeping repos clean of store dirs:
 // opencode.jsonc
 {
   "mcp": {
-    "knowledge-mcp": {
-      "command": ["knowledge-mcp", "--root", "/path/to/org", "--store", "/path/to/knowledge"],
-      "type": "local"
+    "servers": {
+      "knowledge-mcp": {
+        "command": ["knowledge-mcp", "--root", "/path/to/org", "--store", "/path/to/knowledge"],
+        "type": "local",
+        "cwd": "/home/you",
+        "pool": true
+      }
     }
   }
 }
@@ -169,11 +185,15 @@ Layout:
 // opencode.jsonc
 {
   "mcp": {
-    "knowledge-mcp": {
-      "command": ["knowledge-mcp",
-        "--root", "/path/to/org",
-        "--global", "/path/to/global-store"],
-      "type": "local"
+    "servers": {
+      "knowledge-mcp": {
+        "command": ["knowledge-mcp",
+          "--root", "/path/to/org",
+          "--global", "/path/to/global-store"],
+        "type": "local",
+        "cwd": "/home/you",
+        "pool": true
+      }
     }
   }
 }
@@ -295,13 +315,23 @@ Add to `opencode.jsonc`:
 ```jsonc
 {
   "mcp": {
-    "knowledge-mcp": {
-      "command": ["knowledge-mcp", "--root", "/path/to/org"],
-      "type": "local"
+    "servers": {
+      "knowledge-mcp": {
+        "command": ["knowledge-mcp", "--root", "/path/to/org"],
+        "type": "local",
+        "cwd": "/home/you",
+        "pool": true
+      }
     }
   }
 }
 ```
+
+`cwd` must be a fixed directory (not omitted) and `pool` must be `true` for
+OpenCode to share one server across Locations; the legacy direct
+`mcp.<name>` shape silently drops `pool` and spawns one child per Location.
+`knowledge-mcp install` writes this shape and sets `cwd` to your home
+directory.
 
 ### Claude Code
 

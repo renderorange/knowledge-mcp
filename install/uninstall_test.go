@@ -124,6 +124,37 @@ func TestRunUninstallStripsPermissionRule(t *testing.T) {
 	}
 }
 
+func TestRunUninstallStripsNativeMCPEntry(t *testing.T) {
+	_, opencodeDir := setupConfig(t)
+	writeAgents(t, opencodeDir, "# Existing\n")
+	root := t.TempDir()
+	if _, err := runInstall(installConfig{
+		Roots: []string{root}, Version: "v1", BinPath: "/bin/k",
+	}); err != nil {
+		t.Fatalf("setup install error: %v", err)
+	}
+	cfgPath, _ := OpencodeConfigPath()
+	before, _ := os.ReadFile(cfgPath)
+	if !strings.Contains(string(before), "\"servers\": {") {
+		t.Fatalf("setup: native servers shape missing:\n%s", before)
+	}
+
+	if _, err := runUninstall(false); err != nil {
+		t.Fatalf("runUninstall() error: %v", err)
+	}
+	after, _ := os.ReadFile(cfgPath)
+	s := string(after)
+	if strings.Contains(s, mcpMarkerStart) || strings.Contains(s, mcpMarkerEnd) {
+		t.Errorf("mcp markers not stripped:\n%s", s)
+	}
+	if strings.Contains(s, "\"knowledge-mcp\"") {
+		t.Errorf("knowledge-mcp entry not stripped:\n%s", s)
+	}
+	if err := sanityCheck(s); err != nil {
+		t.Errorf("config braces unbalanced after uninstall: %v\n%s", err, s)
+	}
+}
+
 func TestRunUninstallNoRecord(t *testing.T) {
 	cfg := t.TempDir()
 	t.Setenv("KNM_CONFIG_DIR", filepath.Join(cfg, "knowledge-mcp"))
